@@ -4,66 +4,69 @@ on:
   push:
     branches:
       - main
-      - master
-
-  pull_request:
-    branches:
-      - main
-      - master
-
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/refs/heads/main" \
+            -o source.tar.gz
 
-      - name: Set up Node.js 22
+          mkdir -p source
+          tar -xzf source.tar.gz -C source --strip-components=1
+          cp -a source/. .
+          rm -rf source source.tar.gz
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Install Python image tools
-        run: python3 -m pip install --user Pillow
+          node-version: 20
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Ensure Android platform exists
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
+      - name: Build web app
+        run: npm run build
 
-      - name: Sync Capacitor with www
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Apply app name and launcher icon
+      - name: Generate app icons
         run: |
+          python3 -m pip install Pillow
+
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
-          import xml.etree.ElementTree as ET
 
-          res = Path("android/app/src/main/res")
           source = Path("android-icons/play-store-icon-512.png")
 
           if not source.exists():
-              raise SystemExit(f"Launcher icon not found: {source}")
+              raise SystemExit(f"Icon file not found: {source}")
 
-          icon = Image.open(source).convert("RGBA")
+          image = Image.open(source).convert("RGBA")
 
           sizes = {
               "mipmap-mdpi": 48,
@@ -73,123 +76,54 @@ jobs:
               "mipmap-xxxhdpi": 192,
           }
 
+          res = Path("android/app/src/main/res")
+
           for folder, size in sizes.items():
-              target = res / folder
-              target.mkdir(parents=True, exist_ok=True)
+              target_dir = res / folder
+              target_dir.mkdir(parents=True, exist_ok=True)
 
-              rendered = icon.resize(
-                  (size, size),
-                  Image.Resampling.LANCZOS
-              )
+              resized = image.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(target_dir / "ic_launcher.png")
+              resized.save(target_dir / "ic_launcher_round.png")
 
-              rendered.save(target / "ic_launcher.png", optimize=True)
-              rendered.save(target / "ic_launcher_round.png", optimize=True)
-
-              canvas_size = int(size * 2.25)
-
-              foreground = Image.new(
-                  "RGBA",
-                  (canvas_size, canvas_size),
-                  (0, 0, 0, 0)
-              )
-
-              safe_size = int(canvas_size * 0.62)
-
-              fg_icon = icon.resize(
-                  (safe_size, safe_size),
-                  Image.Resampling.LANCZOS
-              )
-
-              offset = (
-                  (canvas_size - safe_size) // 2,
-                  (canvas_size - safe_size) // 2
-              )
-
-              foreground.alpha_composite(fg_icon, offset)
-
-              foreground.save(
-                  target / "ic_launcher_foreground.png",
-                  optimize=True
-              )
-
-          anydpi = res / "mipmap-anydpi-v26"
-          anydpi.mkdir(parents=True, exist_ok=True)
-
-          adaptive = (
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
-              '    <background android:drawable="@color/ic_launcher_background" />\n'
-              '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
-              '</adaptive-icon>\n'
-          )
-
-          (anydpi / "ic_launcher.xml").write_text(
-              adaptive,
-              encoding="utf-8"
-          )
-
-          (anydpi / "ic_launcher_round.xml").write_text(
-              adaptive,
-              encoding="utf-8"
-          )
-
-          values = res / "values"
-          values.mkdir(parents=True, exist_ok=True)
-
-          (values / "ic_launcher_background.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources>\n'
-              '    <color name="ic_launcher_background">#21140F</color>\n'
-              '</resources>\n',
-              encoding="utf-8"
-          )
-
-          strings = values / "strings.xml"
-
-          if strings.exists():
-              tree = ET.parse(strings)
-              resources = tree.getroot()
-          else:
-              resources = ET.Element("resources")
-              tree = ET.ElementTree(resources)
-
-          node = resources.find("string[@name='app_name']")
-
-          if node is None:
-              node = ET.SubElement(
-                  resources,
-                  "string",
-                  {"name": "app_name"}
-              )
-
-          node.text = "Piece-Of-Past For The Dreams"
-
-          ET.indent(resources, space="    ")
-
-          tree.write(
-              strings,
-              encoding="utf-8",
-              xml_declaration=True
-          )
-
-          print("Launcher icon and app name configured.")
+          print("App icons generated.")
           PY
 
-      - name: Grant execute permission to gradlew
-        run: chmod +x android/gradlew
-
-      - name: Build Debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
-
-      - name: Rename APK
+      - name: Set app name
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk \
-            android/app/build/outputs/apk/debug/Piece-Of-Past-For-The-Dreams.apk
+          STRINGS="android/app/src/main/res/values/strings.xml"
+          mkdir -p "$(dirname "$STRINGS")"
 
-      - name: Upload Debug APK artifact
+          if [ -f "$STRINGS" ]; then
+            if grep -q 'app_name' "$STRINGS"; then
+              sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Piece-Of-Past For The Dreams</string>|' "$STRINGS"
+            else
+              sed -i 's|</resources>|  <string name="app_name">Piece-Of-Past For The Dreams</string>\n</resources>|' "$STRINGS"
+            fi
+          else
+            printf '%s\n' \
+              '<?xml version="1.0" encoding="utf-8"?>' \
+              '<resources>' \
+              '    <string name="app_name">Piece-Of-Past For The Dreams</string>' \
+              '</resources>' > "$STRINGS"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Copy APK
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+            release/Piece-Of-Past-For-The-Dreams.apk
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Piece-Of-Past-For-The-Dreams-APK
-          path: android/app/build/outputs/apk/debug/Piece-Of-Past-For-The-Dreams.apk
+          name: Piece-Of-Past-For-The-Dreams
+          path: release/Piece-Of-Past-For-The-Dreams.apk
           if-no-files-found: error
+
