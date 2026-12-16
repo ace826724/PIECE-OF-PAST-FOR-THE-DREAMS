@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - master
+
   pull_request:
     branches:
       - main
       - master
+
   workflow_dispatch:
 
 jobs:
@@ -54,8 +56,10 @@ jobs:
 
           res = Path("android/app/src/main/res")
           source = Path("android-icons/play-store-icon-512.png")
+
           if not source.exists():
               raise SystemExit(f"Launcher icon not found: {source}")
+
           icon = Image.open(source).convert("RGBA")
 
           sizes = {
@@ -65,53 +69,101 @@ jobs:
               "mipmap-xxhdpi": 144,
               "mipmap-xxxhdpi": 192,
           }
+
           for folder, size in sizes.items():
               target = res / folder
               target.mkdir(parents=True, exist_ok=True)
-              rendered = icon.resize((size, size), Image.Resampling.LANCZOS)
+
+              rendered = icon.resize(
+                  (size, size),
+                  Image.Resampling.LANCZOS
+              )
+
               rendered.save(target / "ic_launcher.png", optimize=True)
               rendered.save(target / "ic_launcher_round.png", optimize=True)
 
               canvas_size = int(size * 2.25)
-              foreground = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+              foreground = Image.new(
+                  "RGBA",
+                  (canvas_size, canvas_size),
+                  (0, 0, 0, 0)
+              )
+
               safe_size = int(canvas_size * 0.62)
-              fg_icon = icon.resize((safe_size, safe_size), Image.Resampling.LANCZOS)
-              offset = ((canvas_size-safe_size)//2, (canvas_size-safe_size)//2)
+              fg_icon = icon.resize(
+                  (safe_size, safe_size),
+                  Image.Resampling.LANCZOS
+              )
+
+              offset = (
+                  (canvas_size - safe_size) // 2,
+                  (canvas_size - safe_size) // 2
+              )
+
               foreground.alpha_composite(fg_icon, offset)
-              foreground.save(target / "ic_launcher_foreground.png", optimize=True)
+              foreground.save(
+                  target / "ic_launcher_foreground.png",
+                  optimize=True
+              )
 
           anydpi = res / "mipmap-anydpi-v26"
           anydpi.mkdir(parents=True, exist_ok=True)
-          adaptive = '''<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-</adaptive-icon>
-'''
-          (anydpi / "ic_launcher.xml").write_text(adaptive, encoding="utf-8")
-          (anydpi / "ic_launcher_round.xml").write_text(adaptive, encoding="utf-8")
+
+          adaptive = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background" />\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+              '</adaptive-icon>\n'
+          )
+
+          (anydpi / "ic_launcher.xml").write_text(
+              adaptive, encoding="utf-8"
+          )
+
+          (anydpi / "ic_launcher_round.xml").write_text(
+              adaptive, encoding="utf-8"
+          )
 
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
+
           (values / "ic_launcher_background.xml").write_text(
               '<?xml version="1.0" encoding="utf-8"?>\n'
-              '<resources><color name="ic_launcher_background">#21140F</color></resources>\n',
+              '<resources>\n'
+              '    <color name="ic_launcher_background">#21140F</color>\n'
+              '</resources>\n',
               encoding="utf-8"
           )
 
           strings = values / "strings.xml"
+
           if strings.exists():
               tree = ET.parse(strings)
               resources = tree.getroot()
           else:
               resources = ET.Element("resources")
               tree = ET.ElementTree(resources)
+
           node = resources.find("string[@name='app_name']")
+
           if node is None:
-              node = ET.SubElement(resources, "string", {"name": "app_name"})
+              node = ET.SubElement(
+                  resources,
+                  "string",
+                  {"name": "app_name"}
+              )
+
           node.text = "Piece-Of-Past For The Dreams"
+
           ET.indent(resources, space="    ")
-          tree.write(strings, encoding="utf-8", xml_declaration=True)
+
+          tree.write(
+              strings,
+              encoding="utf-8",
+              xml_declaration=True
+          )
+
           print("Launcher icon and app name configured.")
           PY
 
