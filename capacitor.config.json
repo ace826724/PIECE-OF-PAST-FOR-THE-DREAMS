@@ -1,0 +1,14 @@
+{
+  "appId": "com.pieceofpast.forthedreams",
+  "appName": "Piece-of-Past & For the Dreams",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
