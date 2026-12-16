@@ -2,10 +2,10 @@
 name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/refs/heads/main" \
             -o source.tar.gz
 
-          mkdir -p source
+          mkdir source
           tar -xzf source.tar.gz -C source --strip-components=1
           cp -a source/. .
           rm -rf source source.tar.gz
@@ -36,22 +36,15 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
-      - name: Build web app
-        run: npm run build
+      - name: Prepare Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
 
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Sync Capacitor Android
-        run: npx cap sync android
+          npx cap sync android
 
       - name: Generate app icons
         run: |
@@ -63,30 +56,29 @@ jobs:
 
           source = Path("android-icons/play-store-icon-512.png")
 
-          if not source.exists():
-              raise SystemExit(f"Icon file not found: {source}")
+          if source.exists():
+              image = Image.open(source).convert("RGBA")
 
-          image = Image.open(source).convert("RGBA")
+              sizes = {
+                  "mipmap-mdpi": 48,
+                  "mipmap-hdpi": 72,
+                  "mipmap-xhdpi": 96,
+                  "mipmap-xxhdpi": 144,
+                  "mipmap-xxxhdpi": 192,
+              }
 
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
+              res = Path("android/app/src/main/res")
 
-          res = Path("android/app/src/main/res")
+              for folder, size in sizes.items():
+                  target = res / folder
+                  target.mkdir(parents=True, exist_ok=True)
+                  icon = image.resize((size, size), Image.Resampling.LANCZOS)
+                  icon.save(target / "ic_launcher.png")
+                  icon.save(target / "ic_launcher_round.png")
 
-          for folder, size in sizes.items():
-              target_dir = res / folder
-              target_dir.mkdir(parents=True, exist_ok=True)
-
-              resized = image.resize((size, size), Image.Resampling.LANCZOS)
-              resized.save(target_dir / "ic_launcher.png")
-              resized.save(target_dir / "ic_launcher_round.png")
-
-          print("App icons generated.")
+              print("Icons generated.")
+          else:
+              print("Custom icon not found; using default icon.")
           PY
 
       - name: Set app name
@@ -95,7 +87,7 @@ jobs:
           mkdir -p "$(dirname "$STRINGS")"
 
           if [ -f "$STRINGS" ]; then
-            if grep -q 'app_name' "$STRINGS"; then
+            if grep -q 'name="app_name"' "$STRINGS"; then
               sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Piece-Of-Past For The Dreams</string>|' "$STRINGS"
             else
               sed -i 's|</resources>|  <string name="app_name">Piece-Of-Past For The Dreams</string>\n</resources>|' "$STRINGS"
@@ -104,21 +96,32 @@ jobs:
             printf '%s\n' \
               '<?xml version="1.0" encoding="utf-8"?>' \
               '<resources>' \
-              '    <string name="app_name">Piece-Of-Past For The Dreams</string>' \
+              '  <string name="app_name">Piece-Of-Past For The Dreams</string>' \
               '</resources>' > "$STRINGS"
           fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Copy APK
+      - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk \
-            release/Piece-Of-Past-For-The-Dreams.apk
+          find android -type f -path "*/outputs/apk/debug/*.apk" \
+            -exec cp {} release/Piece-Of-Past-For-The-Dreams.apk \;
+
+          test -f release/Piece-Of-Past-For-The-Dreams.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
