@@ -2,10 +2,10 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,6 +30,14 @@ jobs:
           cp -a source/. .
           rm -rf source source.tar.gz
 
+      - name: Verify project files
+        run: |
+          test -f package.json
+          test -f capacitor.config.json
+          test -f www/index.html
+          test -f android-icons/play-store-icon-512.png
+          echo "Project files verified."
+
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -44,89 +52,83 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Verify versions
-        run: |
-          node --version
-          java -version
-          npm --version
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Prepare Capacitor Android
+      - name: Create Android platform
         run: |
-          npx cap sync android
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Install icon tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pil
 
       - name: Generate app icons
         run: |
-          python3 -m pip install Pillow
-
-          python3 - <<'PY'
+          /usr/bin/python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
 
           source = Path("android-icons/play-store-icon-512.png")
+          image = Image.open(source).convert("RGBA")
 
-          if source.exists():
-              image = Image.open(source).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
 
-              sizes = {
-                  "mipmap-mdpi": 48,
-                  "mipmap-hdpi": 72,
-                  "mipmap-xhdpi": 96,
-                  "mipmap-xxhdpi": 144,
-                  "mipmap-xxxhdpi": 192,
-              }
+          res = Path("android/app/src/main/res")
 
-              res = Path("android/app/src/main/res")
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
 
-              for folder, size in sizes.items():
-                  target = res / folder
-                  target.mkdir(parents=True, exist_ok=True)
+              icon = image.resize(
+                  (size, size),
+                  Image.Resampling.LANCZOS
+              )
 
-                  icon = image.resize(
-                      (size, size),
-                      Image.Resampling.LANCZOS
-                  )
+              icon.save(target / "ic_launcher.png")
+              icon.save(target / "ic_launcher_round.png")
 
-                  icon.save(target / "ic_launcher.png")
-                  icon.save(target / "ic_launcher_round.png")
-
-          print("Icon step completed.")
+          print("Application icons generated.")
           PY
 
-      - name: Set application name
+      - name: Verify Android project
         run: |
-          STRINGS="android/app/src/main/res/values/strings.xml"
+          test -f android/gradlew
+          test -f android/app/build.gradle || \
+          test -f android/app/build.gradle.kts
+          echo "Android project verified."
 
-          if [ -f "$STRINGS" ]; then
-            if grep -q 'name="app_name"' "$STRINGS"; then
-              sed -i 's|<string name="app_name">.*</string>|<string name="app_name">Piece-Of-Past For The Dreams</string>|' "$STRINGS"
-            else
-              sed -i 's|</resources>|  <string name="app_name">Piece-Of-Past For The Dreams</string>\n</resources>|' "$STRINGS"
-            fi
-          fi
-
-      - name: Build Android APK
+      - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Find and prepare APK
+      - name: Verify and rename APK
         run: |
-          mkdir -p release
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
 
-          APK=$(find android -type f \
-            -path "*/outputs/apk/debug/*.apk" \
-            | head -n 1)
-
-          if [ -z "$APK" ]; then
-            echo "APK not found!"
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated."
+            find android -type f -name "*.apk"
             exit 1
           fi
 
-          cp "$APK" release/Piece-Of-Past-For-The-Dreams.apk
+          mkdir -p release
+          cp "$APK" \
+            "release/Piece-Of-Past-For-The-Dreams.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
