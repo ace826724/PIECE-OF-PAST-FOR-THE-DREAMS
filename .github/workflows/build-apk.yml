@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -33,10 +34,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: Build web app
         run: npm run build
@@ -126,4 +126,3 @@ jobs:
           name: Piece-Of-Past-For-The-Dreams
           path: release/Piece-Of-Past-For-The-Dreams.apk
           if-no-files-found: error
-
