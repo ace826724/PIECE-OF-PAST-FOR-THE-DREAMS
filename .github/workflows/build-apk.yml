@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -83,6 +86,7 @@ jobs:
               rendered.save(target / "ic_launcher_round.png", optimize=True)
 
               canvas_size = int(size * 2.25)
+
               foreground = Image.new(
                   "RGBA",
                   (canvas_size, canvas_size),
@@ -90,6 +94,7 @@ jobs:
               )
 
               safe_size = int(canvas_size * 0.62)
+
               fg_icon = icon.resize(
                   (safe_size, safe_size),
                   Image.Resampling.LANCZOS
@@ -101,6 +106,7 @@ jobs:
               )
 
               foreground.alpha_composite(fg_icon, offset)
+
               foreground.save(
                   target / "ic_launcher_foreground.png",
                   optimize=True
@@ -118,11 +124,13 @@ jobs:
           )
 
           (anydpi / "ic_launcher.xml").write_text(
-              adaptive, encoding="utf-8"
+              adaptive,
+              encoding="utf-8"
           )
 
           (anydpi / "ic_launcher_round.xml").write_text(
-              adaptive, encoding="utf-8"
+              adaptive,
+              encoding="utf-8"
           )
 
           values = res / "values"
