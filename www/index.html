@@ -1453,6 +1453,7 @@
         this.round = 1;
         this.doublesCount = 0;
         this.hasRolled = false;
+        this.movementInProgress = false;
         this.pendingBuyTileId = null;
         this.lastDice = [1, 1];
         this.logs = [];
@@ -1485,6 +1486,7 @@
         this.round = 1;
         this.doublesCount = 0;
         this.hasRolled = false;
+        this.movementInProgress = false;
         this.pendingBuyTileId = null;
         this.logs = [];
         this.audio.gameStart();
@@ -1575,32 +1577,49 @@
         this.log(`${player.name} Hapis karesine gönderildi!`, "warn");
       }
 
-      movePlayerSteps(player, steps, diceSum) {
+      async wait(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      async movePlayerSteps(player, steps, diceSum) {
         const direction = steps >= 0 ? 1 : -1;
         const count = Math.abs(steps);
+
         for (let i = 0; i < count; i++) {
           player.pos = (player.pos + direction + 40) % 40;
+
           if (direction > 0 && player.pos === 0) {
             player.money += 200;
             this.audio.passPrize();
             this.log(`${player.name} START / GO üzerinden geçti (+200 ₺).`, "good");
           }
+
           this.audio.step();
+          renderAll();
+          await this.wait(360);
         }
-        this.resolveTile(player, diceSum);
+
+        await this.resolveTile(player, diceSum);
+        renderAll();
+        await this.wait(1100);
       }
 
-      movePlayerTo(player, targetPos, passGo, diceSum) {
-        if (passGo && targetPos < player.pos) {
-          player.money += 200;
-          this.audio.passPrize();
-          this.log(`${player.name} START / GO geçişiyle +200 ₺ aldı.`, "good");
+      async movePlayerTo(player, targetPos, passGo, diceSum) {
+        const target = ((targetPos % 40) + 40) % 40;
+        let distance;
+
+        if (passGo && target < player.pos) {
+          distance = (40 - player.pos) + target;
+        } else if (target >= player.pos) {
+          distance = target - player.pos;
+        } else {
+          distance = -(player.pos - target);
         }
-        player.pos = ((targetPos % 40) + 40) % 40;
-        this.resolveTile(player, diceSum);
+
+        await this.movePlayerSteps(player, distance, diceSum);
       }
 
-      resolveTile(player, diceSum) {
+      async resolveTile(player, diceSum) {
         const tile = this.tiles[player.pos];
         this.pendingBuyTileId = null;
 
@@ -1637,7 +1656,7 @@
           const card = pool[Math.floor(Math.random() * pool.length)];
           this.audio.card();
           this.log(`${player.name} [${tile.name}] çekti: ${card.title}`, "good");
-          this.applyCard(player, card, diceSum);
+          await this.applyCard(player, card, diceSum);
           return;
         }
 
@@ -1668,7 +1687,7 @@
         }
       }
 
-      applyCard(player, card, diceSum) {
+      async applyCard(player, card, diceSum) {
         if (card.action === "money") {
           if (card.value >= 0) {
             player.money += card.value;
@@ -1678,9 +1697,9 @@
             this.payMoney(player, null, Math.abs(card.value));
           }
         } else if (card.action === "moveTo") {
-          this.movePlayerTo(player, card.pos, card.passGo, diceSum);
+          await this.movePlayerTo(player, card.pos, card.passGo, diceSum);
         } else if (card.action === "moveRel") {
-          this.movePlayerSteps(player, card.delta, diceSum);
+          await this.movePlayerSteps(player, card.delta, diceSum);
         } else if (card.action === "goToJail") {
           this.sendToJail(player);
         } else if (card.action === "jailCard") {
@@ -1690,7 +1709,7 @@
           while (this.tiles[idx].type !== "card" || this.tiles[idx].deck !== card.deck) {
             idx = (idx + 1) % 40;
           }
-          this.movePlayerTo(player, idx, idx < player.pos, diceSum);
+          await this.movePlayerTo(player, idx, idx < player.pos, diceSum);
         } else if (card.action === "repairs") {
           const totalHouses = this.tiles
             .filter(t => t.ownerId === player.id)
@@ -1703,55 +1722,69 @@
         }
       }
 
-      rollDice() {
+      async rollDice() {
         const player = this.currentPlayer;
-        if (!player || player.bankrupt) return null;
+        if (!player || player.bankrupt || this.movementInProgress) return null;
 
-        this.audio.roll();
-        const d1 = Math.floor(Math.random() * 6) + 1;
-        const d2 = Math.floor(Math.random() * 6) + 1;
-        this.lastDice = [d1, d2];
-        const sum = d1 + d2;
-        const isDouble = d1 === d2;
+        this.movementInProgress = true;
+        renderAll();
 
-        if (player.inJail) {
-          if (isDouble) {
-            player.inJail = false;
-            player.jailTurns = 0;
-            this.hasRolled = true;
-            this.log(`${player.name} çift atarak Hapisten çıktı! (${d1}+${d2})`, "good");
-            this.movePlayerSteps(player, sum, sum);
-          } else {
-            player.jailTurns += 1;
-            this.hasRolled = true;
-            if (player.jailTurns >= 3) {
-              this.log(`${player.name} 3. denemede de çift atamadı, 50 ₺ kefaletle çıktı.`, "warn");
-              this.payMoney(player, null, 50);
+        try {
+          this.audio.roll();
+          const d1 = Math.floor(Math.random() * 6) + 1;
+          const d2 = Math.floor(Math.random() * 6) + 1;
+          this.lastDice = [d1, d2];
+          const sum = d1 + d2;
+          const isDouble = d1 === d2;
+
+          if (player.inJail) {
+            if (isDouble) {
               player.inJail = false;
               player.jailTurns = 0;
-              if (!player.bankrupt) this.movePlayerSteps(player, sum, sum);
+              this.hasRolled = true;
+              this.log(`${player.name} çift atarak Hapisten çıktı! (${d1}+${d2})`, "good");
+              renderAll();
+              await this.movePlayerSteps(player, sum, sum);
             } else {
-              this.log(`${player.name} Hapiste kaldı (${player.jailTurns}/3 deneme).`);
+              player.jailTurns += 1;
+              this.hasRolled = true;
+              if (player.jailTurns >= 3) {
+                this.log(`${player.name} 3. denemede de çift atamadı, 50 ₺ kefaletle çıktı.`, "warn");
+                this.payMoney(player, null, 50);
+                player.inJail = false;
+                player.jailTurns = 0;
+                if (!player.bankrupt) await this.movePlayerSteps(player, sum, sum);
+              } else {
+                this.log(`${player.name} Hapiste kaldı (${player.jailTurns}/3 deneme).`);
+                renderAll();
+                await this.wait(1200);
+              }
             }
-          }
-          return { d1, d2, sum, isDouble };
-        }
-
-        if (isDouble) {
-          this.doublesCount += 1;
-          if (this.doublesCount >= 3) {
-            this.log(`${player.name} üst üste 3 çift attı! Hapse gönderildi.`, "warn");
-            this.sendToJail(player);
             return { d1, d2, sum, isDouble };
           }
-          this.hasRolled = false;
-          this.log(`${player.name} ÇİFT attı (${d1}+${d2})! Ekstra zar hakkı kazandı.`, "good");
-        } else {
-          this.hasRolled = true;
-        }
 
-        this.movePlayerSteps(player, sum, sum);
-        return { d1, d2, sum, isDouble };
+          if (isDouble) {
+            this.doublesCount += 1;
+            if (this.doublesCount >= 3) {
+              this.log(`${player.name} üst üste 3 çift attı! Hapse gönderildi.`, "warn");
+              this.sendToJail(player);
+              renderAll();
+              await this.wait(1200);
+              return { d1, d2, sum, isDouble };
+            }
+            this.hasRolled = false;
+            this.log(`${player.name} ÇİFT attı (${d1}+${d2})! Ekstra zar hakkı kazandı.`, "good");
+          } else {
+            this.hasRolled = true;
+          }
+
+          renderAll();
+          await this.movePlayerSteps(player, sum, sum);
+          return { d1, d2, sum, isDouble };
+        } finally {
+          this.movementInProgress = false;
+          renderAll();
+        }
       }
 
       buyPendingProperty() {
@@ -1808,6 +1841,7 @@
       }
 
       nextTurn() {
+        if (this.movementInProgress) return;
         const alive = this.activePlayers();
         if (alive.length <= 1) return;
 
@@ -2063,6 +2097,8 @@
       });
     }
 
+    let humanRollPending = false;
+
     function updateControls() {
       const cp = game.currentPlayer;
       const alive = game.activePlayers();
@@ -2082,11 +2118,12 @@
       }
 
       const isHumanTurn = cp && !cp.isAI && !cp.bankrupt;
-      btnRoll.disabled = !isHumanTurn || game.hasRolled;
-      btnBuy.disabled = !isHumanTurn || game.pendingBuyTileId === null;
-      btnEndTurn.disabled = !isHumanTurn || (!game.hasRolled && game.doublesCount === 0);
-      btnJailPay.disabled = !isHumanTurn || !cp.inJail || cp.money < 50;
-      btnJailCard.disabled = !isHumanTurn || !cp.inJail || cp.jailCards <= 0;
+      const isAnimating = game.movementInProgress || humanRollPending;
+      btnRoll.disabled = isAnimating || !isHumanTurn || game.hasRolled;
+      btnBuy.disabled = isAnimating || !isHumanTurn || game.pendingBuyTileId === null;
+      btnEndTurn.disabled = isAnimating || !isHumanTurn || (!game.hasRolled && game.doublesCount === 0);
+      btnJailPay.disabled = isAnimating || !isHumanTurn || !cp.inJail || cp.money < 50;
+      btnJailCard.disabled = isAnimating || !isHumanTurn || !cp.inJail || cp.jailCards <= 0;
 
       if (game.pendingBuyTileId !== null) {
         const t = game.tiles[game.pendingBuyTileId];
@@ -2108,9 +2145,11 @@
       clearTimeout(aiTimer);
       const cp = game.currentPlayer;
       const alive = game.activePlayers();
-      if (!cp || !cp.isAI || cp.bankrupt || alive.length <= 1) return;
+      if (!cp || !cp.isAI || cp.bankrupt || alive.length <= 1 || game.movementInProgress) return;
 
-      aiTimer = setTimeout(() => {
+      aiTimer = setTimeout(async () => {
+        if (game.currentPlayer !== cp || game.movementInProgress) return;
+
         if (cp.inJail) {
           if (cp.jailCards > 0) {
             cp.jailCards -= 1;
@@ -2123,10 +2162,12 @@
             cp.jailTurns = 0;
             game.log(`${cp.name} (YZ) 50 ₺ kefalet ödedi.`, "warn");
           }
+          renderAll();
+          await game.wait(900);
         }
 
         if (!game.hasRolled) {
-          const res = game.rollDice();
+          const res = await game.rollDice();
           if (res) {
             die1El.textContent = res.d1;
             die2El.textContent = res.d2;
@@ -2147,33 +2188,40 @@
         });
 
         renderAll();
+        await game.wait(900);
 
         if (!game.hasRolled && game.doublesCount > 0 && !cp.bankrupt) {
           scheduleAI();
         } else {
-          setTimeout(() => {
-            game.nextTurn();
-            renderAll();
-            scheduleAI();
-          }, 750);
+          game.nextTurn();
+          renderAll();
+          scheduleAI();
         }
-      }, 750);
+      }, 900);
     }
 
-    btnRoll.addEventListener("click", () => {
-      die1El.classList.add("rolling");
-      die2El.classList.add("rolling");
-      setTimeout(() => {
+    btnRoll.addEventListener("click", async () => {
+      if (game.movementInProgress || humanRollPending || game.hasRolled) return;
+      humanRollPending = true;
+      renderAll();
+
+      try {
+        die1El.classList.add("rolling");
+        die2El.classList.add("rolling");
+        await game.wait(550);
         die1El.classList.remove("rolling");
         die2El.classList.remove("rolling");
-        const res = game.rollDice();
+
+        const res = await game.rollDice();
         if (res) {
           die1El.textContent = res.d1;
           die2El.textContent = res.d2;
         }
+      } finally {
+        humanRollPending = false;
         renderAll();
         scheduleAI();
-      }, 180);
+      }
     });
 
     btnBuy.addEventListener("click", () => {
