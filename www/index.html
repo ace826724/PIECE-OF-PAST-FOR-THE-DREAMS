@@ -826,6 +826,8 @@
         this.enabled = true;
         this.bgmEnabled = false;
         this.bgmAudio = null;
+        // Yüklenemeyen (bulunamayan) mp3 dosyaları: tekrar istek atılmaz, sessiz geçilir
+        this.missingSounds = new Set();
       }
 
       ensureContext() {
@@ -857,36 +859,46 @@
         osc.stop(now + duration + 0.02);
       }
 
-      playFileOrFallback(soundKey, fallbackFn) {
+      // MP3 yoksa / yüklenemezse SESSİZ kalır (yedek sentetik ses çalmaz, hata vermez).
+      // İkinci parametre eski çağrılarla uyum için duruyor, kullanılmıyor.
+      playFileOrFallback(soundKey, _fallbackFn) {
         if (!this.enabled) return;
         const src = SOUND_MAP[soundKey];
-        if (!src) {
-          fallbackFn();
-          return;
-        }
+        if (!src || this.missingSounds.has(src)) return;
         try {
           const audio = new Audio(src);
           audio.volume = 0.65;
+          // Dosya bulunamadı / çözülemedi: bir daha deneme
+          audio.addEventListener("error", () => this.missingSounds.add(src), { once: true });
           const p = audio.play();
           if (p && typeof p.catch === "function") {
-            p.catch(() => fallbackFn());
+            p.catch(() => {}); // sessizce yut
           }
         } catch (_) {
-          fallbackFn();
+          // sessiz geç
         }
       }
 
-      toggleBgm() {
+      toggleBgm(onFail) {
         this.bgmEnabled = !this.bgmEnabled;
         if (this.bgmEnabled && this.enabled) {
-          if (!this.bgmAudio) {
-            this.bgmAudio = new Audio(SOUND_MAP.bgmLoop);
-            this.bgmAudio.loop = true;
-            this.bgmAudio.volume = 0.28;
-          }
-          this.bgmAudio.play().catch(() => {
+          try {
+            if (!this.bgmAudio) {
+              this.bgmAudio = new Audio(SOUND_MAP.bgmLoop);
+              this.bgmAudio.loop = true;
+              this.bgmAudio.volume = 0.28;
+            }
+            const p = this.bgmAudio.play();
+            if (p && typeof p.catch === "function") {
+              p.catch(() => {
+                // Müzik dosyası yok: sessiz kal, düğmeyi "Kapalı" durumuna döndür
+                this.bgmEnabled = false;
+                if (typeof onFail === "function") onFail();
+              });
+            }
+          } catch (_) {
             this.bgmEnabled = false;
-          });
+          }
         } else if (this.bgmAudio) {
           this.bgmAudio.pause();
         }
@@ -1894,7 +1906,9 @@
     });
 
     btnBgm.addEventListener("click", () => {
-      const active = game.audio.toggleBgm();
+      const active = game.audio.toggleBgm(() => {
+        btnBgm.textContent = "Müzik: Kapalı";
+      });
       btnBgm.textContent = active ? "Müzik: Açık" : "Müzik: Kapalı";
     });
 
