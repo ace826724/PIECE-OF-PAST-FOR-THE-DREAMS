@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Piece-of-Past &amp; For the Dreams</title>
   <style>
     :root {
@@ -671,11 +671,342 @@
       border: 1px solid rgba(201, 155, 73, 0.25);
       font-size: 0.8rem;
     }
+
+    /* =========================================================================
+       MOBİL / DAR EKRAN DÜZENİ (telefon dikey + yatay)
+       Masaüstü görünüm yukarıdaki kurallarla aynen kalır.
+       ========================================================================= */
+    .menu-btn,
+    .drawer-head,
+    .drawer-backdrop,
+    .quick-bar,
+    .mini-log,
+    #drawerMenu {
+      display: none;
+    }
+
+    @media (max-width: 760px), (max-height: 520px) {
+      .app-shell {
+        grid-template-rows: auto minmax(0, 1fr);
+        padding:
+          max(6px, env(safe-area-inset-top))
+          max(6px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom))
+          max(6px, env(safe-area-inset-left));
+        gap: 6px;
+      }
+
+      footer.bottom-bar { display: none; }
+
+      /* --- Üst çubuk: ☰ + başlık --- */
+      header.top-bar {
+        justify-content: flex-start;
+        padding: 6px 8px;
+        gap: 10px;
+      }
+
+      button.menu-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        font-size: 1.5rem;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+      .brand-title { min-width: 0; }
+      .brand-title strong { font-size: 0.85rem; letter-spacing: 0.3px; }
+      .brand-title span { display: none; }
+
+      /* --- Ana alan: tahta + hızlı eylem çubuğu --- */
+      main.workspace {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      .board-stage {
+        flex: 0 0 auto;
+        padding: 0;
+        background: none;
+      }
+
+      /* Boş kalan dikey alanı "son olaylar" listesi doldurur; yer yoksa kendiliğinden küçülür */
+      .mini-log {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0 2px;
+      }
+
+      .mini-log .log-entry {
+        flex-shrink: 0;
+        padding: 3px 6px;
+        font-size: 0.72rem;
+        line-height: 1.25;
+      }
+
+      .board {
+        width: min(100%, calc(100vh - 190px));
+        width: min(100%, calc(100dvh - 190px));
+        height: auto;
+        aspect-ratio: 1 / 1;
+        border-width: 2px;
+        container-type: inline-size;
+      }
+
+      /* --- Kareler: isim yerine renk şeridi + simge + fiyat (detay için dokun) --- */
+      .tile {
+        padding: 1px;
+        gap: 1px;
+        justify-content: center;
+        font-size: 6.5px;
+        font-size: 1.95cqw;
+        line-height: 1.05;
+      }
+
+      .tile .tile-name { display: none; }
+      .tile.corner .tile-name { display: block; font-size: 0.95em; }
+
+      .tile .color-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        height: 1.7cqw;
+        min-height: 4px;
+      }
+
+      .tile.has-bar { padding-top: 1.7cqw; }
+
+      .tile .tile-price { font-size: 1.15em; }
+
+      .tile .tile-icon-img {
+        width: 16px;
+        height: 16px;
+        width: 5cqw;
+        height: 5cqw;
+      }
+
+      .tile.corner .tile-icon-img {
+        width: 20px;
+        height: 20px;
+        width: 6.2cqw;
+        height: 6.2cqw;
+      }
+
+      /* Piyonlar karenin ortasında yan yana; köşe karelerde yazıyı kapatmasın diye altta */
+      .tokens-layer {
+        inset: 0;
+        max-width: none;
+        align-items: center;
+        align-content: center;
+        justify-content: center;
+      }
+
+      .tile.corner .tokens-layer {
+        align-items: flex-end;
+        align-content: flex-end;
+        padding-bottom: 1px;
+      }
+
+      .pawn-chip {
+        width: 12px;
+        height: 12px;
+        width: 3.7cqw;
+        height: 3.7cqw;
+        border-width: 1px;
+        font-size: 6px;
+      }
+
+      .owner-dot { width: 5px; height: 5px; top: 1px; right: 1px; border-width: 0.5px; }
+      .tile-houses { bottom: 1px; left: 1px; }
+      .house-img { width: 5px; height: 5px; width: 1.6cqw; height: 1.6cqw; }
+      .house-pip { width: 3px; height: 3px; }
+      .house-pip.hotel { width: 5px; }
+      .mortgaged-badge span { display: none; }
+      .mortgaged-badge img { width: 15px; height: 15px; width: 4.4cqw; height: 4.4cqw; }
+
+      /* --- Tahta ortası --- */
+      .board-center {
+        padding: 4px;
+        gap: 4px;
+        justify-content: space-evenly;
+      }
+
+      .center-emblem { display: none; }
+      .decks-row { gap: 8px; flex-wrap: nowrap; }
+
+      .deck-card {
+        width: 92px;
+        height: 54px;
+        width: 29cqw;
+        height: 17cqw;
+        font-size: 0.6rem;
+      }
+
+      .dice-area { gap: 8px; }
+      .die-box { width: 40px; height: 40px; font-size: 1.2rem; }
+      #btnRoll { min-height: 40px; padding: 8px 14px; font-size: 0.9rem; }
+
+      .center-status {
+        max-width: 100%;
+        padding: 4px 6px;
+        font-size: 0.7rem;
+        line-height: 1.25;
+      }
+
+      .center-status img { width: 16px; height: 16px; }
+
+      /* --- Hızlı eylem çubuğu (tahtanın altı) --- */
+      .quick-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 0 0 auto;
+        padding: 8px;
+        background: linear-gradient(180deg, var(--bg-panel) 0%, #150e0a 100%);
+        border: var(--border-brass);
+        border-radius: 10px;
+        box-shadow: var(--shadow-deep);
+      }
+
+      .qb-turn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.86rem;
+        min-width: 0;
+      }
+
+      .qb-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: bold;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .qb-money { font-weight: bold; color: var(--brass-bright); white-space: nowrap; }
+      .qb-round { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+
+      .qb-actions {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .qb-actions .btn {
+        min-height: 44px;
+        padding: 6px 4px;
+        font-size: 0.78rem;
+        line-height: 1.15;
+      }
+
+      /* --- Sol menü çekmecesi: Oyuncular, Eylemler, Olay Günlüğü --- */
+      aside.side-panel {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(88vw, 340px);
+        z-index: 40;
+        padding:
+          max(10px, env(safe-area-inset-top))
+          10px
+          max(10px, env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+        background: linear-gradient(180deg, #1d140f 0%, #120d0a 100%);
+        border-right: 2px solid var(--brass);
+        box-shadow: 8px 0 30px rgba(0, 0, 0, 0.7);
+        transform: translateX(-105%);
+        visibility: hidden;
+        transition: transform 0.25s ease, visibility 0s linear 0.25s;
+        overscroll-behavior: contain;
+      }
+
+      body.drawer-open aside.side-panel {
+        transform: translateX(0);
+        visibility: visible;
+        transition: transform 0.25s ease;
+      }
+
+      .drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--brass-bright);
+        font-size: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      .drawer-head .btn { width: 40px; height: 40px; padding: 0; font-size: 1.1rem; }
+
+      #drawerMenu { display: block; flex-shrink: 0; }
+
+      #drawerMenu .top-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      #drawerMenu .btn,
+      .action-grid .btn { min-height: 44px; }
+
+      .panel-box { flex-shrink: 0; }
+      .log-box { max-height: none; flex: 1; min-height: 0; }
+
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        z-index: 35;
+      }
+
+      body.drawer-open .drawer-backdrop { display: block; }
+
+      .modal-backdrop { z-index: 80; }
+
+      .modal-card {
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+      }
+    }
+
+    /* Telefon yatay: tahta solda, hızlı eylemler sağda */
+    @media (max-height: 520px) and (orientation: landscape) {
+      header.top-bar { padding: 3px 8px; }
+      button.menu-btn { width: 36px; height: 36px; font-size: 1.25rem; }
+
+      main.workspace { flex-direction: row; }
+      .board-stage { flex: 0 0 auto; }
+
+      .board {
+        width: calc(100vh - 62px);
+        width: calc(100dvh - 62px);
+      }
+
+      .quick-bar { flex: 1 1 0; min-width: 0; justify-content: center; }
+      .mini-log { display: none; }
+      .qb-actions { grid-auto-flow: row; grid-auto-columns: auto; }
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="top-bar">
+      <button id="btnMenu" class="btn menu-btn" type="button" aria-label="Menüyü aç" aria-expanded="false">☰</button>
       <div class="brand-title">
         <strong>PIECE-OF-PAST &amp; FOR THE DREAMS</strong>
         <span>Antik Buhar, Düşler ve Mülk Mimarisi • Klasik Tahta Oyunu</span>
@@ -724,7 +1055,31 @@
         </div>
       </section>
 
-      <aside class="side-panel">
+      <!-- Telefon: tahtanın altında sürekli görünen hızlı eylemler -->
+      <section id="quickBar" class="quick-bar" aria-label="Hızlı eylemler">
+        <div class="qb-turn">
+          <span id="qbBadge" class="player-badge"></span>
+          <span id="qbName" class="qb-name">—</span>
+          <span id="qbMoney" class="qb-money">0 ₺</span>
+          <span id="qbRound" class="qb-round">Tur 1</span>
+        </div>
+        <div class="qb-actions">
+          <button id="qbBuy" class="btn btn-gold" type="button" disabled>Satın Al</button>
+          <button id="qbEnd" class="btn" type="button" disabled>Sırayı Devret</button>
+          <button id="qbProps" class="btn" type="button">Mülkler</button>
+          <button id="qbJail" class="btn" type="button" hidden>⛓️ Hapis</button>
+        </div>
+      </section>
+
+      <section id="miniLog" class="mini-log" aria-label="Son olaylar"></section>
+
+      <aside id="sidePanel" class="side-panel">
+        <div class="drawer-head">
+          <strong>Menü</strong>
+          <button id="btnDrawerClose" class="btn" type="button" aria-label="Menüyü kapat">✕</button>
+        </div>
+        <div id="drawerMenu"></div>
+
         <div class="panel-box">
           <h3>
             <span>Oyuncular &amp; Hazineler</span>
@@ -756,6 +1111,8 @@
       <span id="selectedTileInfo">Bir karenin üzerine tıklayarak detay gör.</span>
     </footer>
   </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
   <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -1502,6 +1859,7 @@
     const modalActions = document.getElementById("modalActions");
 
     function openModal(title, htmlContent, buttons) {
+      closeDrawer();
       game.audio.uiClick();
       modalTitle.textContent = title;
       modalBody.innerHTML = htmlContent;
@@ -1554,6 +1912,7 @@
           const bar = document.createElement("div");
           bar.className = "color-bar";
           bar.style.background = COLOR_GROUPS[tile.group].hex;
+          el.classList.add("has-bar");
           el.appendChild(bar);
         }
 
@@ -1647,10 +2006,15 @@
         el.appendChild(tokensLayer);
 
         el.addEventListener("click", () => {
-          game.audio.uiClick();
           const ownerTxt = tile.ownerId !== null ? game.players[tile.ownerId].name : "Sahipsiz";
           const rentTxt = tile.type === "property" ? ` | Baz Kira: ${tile.rent[0]} ₺` : "";
           selectedTileInfoEl.textContent = `#${tile.id} ${tile.name} • Sahip: ${ownerTxt}${rentTxt}`;
+          if (COMPACT_MQ.matches) {
+            // Telefon: kare adı tahtada gösterilmediği için detayı pencerede aç
+            showTileDetails(tile);
+          } else {
+            game.audio.uiClick();
+          }
         });
 
         boardEl.appendChild(el);
@@ -1736,6 +2100,7 @@
       renderBoard();
       renderPlayersAndLog();
       updateControls();
+      syncQuickBar();
     }
 
     let aiTimer = null;
@@ -1971,6 +2336,165 @@
         [{ label: "Anladım", className: "btn-gold" }]
       );
     });
+
+    /* =========================================================================
+       MOBİL / DAR EKRAN: sol menü çekmecesi, hızlı eylem çubuğu, kare detayı
+       ========================================================================= */
+    const COMPACT_MQ = window.matchMedia("(max-width: 760px), (max-height: 520px)");
+    const btnMenu = document.getElementById("btnMenu");
+    const btnDrawerClose = document.getElementById("btnDrawerClose");
+    const drawerBackdropEl = document.getElementById("drawerBackdrop");
+    const sidePanelEl = document.getElementById("sidePanel");
+    const drawerMenuEl = document.getElementById("drawerMenu");
+    const topBarEl = document.querySelector("header.top-bar");
+    const topControlsEl = document.querySelector(".top-controls");
+
+    const qbBadgeEl = document.getElementById("qbBadge");
+    const qbNameEl = document.getElementById("qbName");
+    const qbMoneyEl = document.getElementById("qbMoney");
+    const qbRoundEl = document.getElementById("qbRound");
+    const qbBuy = document.getElementById("qbBuy");
+    const qbEnd = document.getElementById("qbEnd");
+    const qbProps = document.getElementById("qbProps");
+    const qbJail = document.getElementById("qbJail");
+    const miniLogEl = document.getElementById("miniLog");
+
+    function openDrawer() {
+      if (!COMPACT_MQ.matches) return;
+      document.body.classList.add("drawer-open");
+      btnMenu.setAttribute("aria-expanded", "true");
+    }
+
+    function closeDrawer() {
+      document.body.classList.remove("drawer-open");
+      btnMenu.setAttribute("aria-expanded", "false");
+    }
+
+    // Dar ekranda üst kontrol düğmeleri (Müzik, Ses, Yeni Oyun, Kurallar) çekmeceye taşınır
+    function placeTopControls() {
+      if (COMPACT_MQ.matches) {
+        if (topControlsEl.parentElement !== drawerMenuEl) drawerMenuEl.appendChild(topControlsEl);
+      } else {
+        if (topControlsEl.parentElement !== topBarEl) topBarEl.appendChild(topControlsEl);
+        closeDrawer();
+      }
+    }
+
+    placeTopControls();
+    if (COMPACT_MQ.addEventListener) COMPACT_MQ.addEventListener("change", placeTopControls);
+    else if (COMPACT_MQ.addListener) COMPACT_MQ.addListener(placeTopControls);
+
+    btnMenu.addEventListener("click", () => {
+      game.audio.uiClick();
+      if (document.body.classList.contains("drawer-open")) closeDrawer();
+      else openDrawer();
+    });
+    btnDrawerClose.addEventListener("click", closeDrawer);
+    drawerBackdropEl.addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeDrawer();
+    });
+
+    // Çekmecedeki eylem düğmelerine basınca çekmece kapanır, tahta görünür olur
+    sidePanelEl.querySelectorAll(".action-grid .btn").forEach(b => {
+      b.addEventListener("click", closeDrawer);
+    });
+
+    // Hızlı çubuk düğmeleri asıl düğmelerin yerine geçer (mantık tek yerde kalır)
+    qbBuy.addEventListener("click", () => btnBuy.click());
+    qbEnd.addEventListener("click", () => btnEndTurn.click());
+    qbProps.addEventListener("click", () => btnManageProps.click());
+    qbJail.addEventListener("click", openDrawer); // Kefalet / Hapis Çıkış Kartı çekmecede
+
+    function syncQuickBar() {
+      const cp = game.currentPlayer;
+      qbRoundEl.textContent = `Tur ${game.round}`;
+      if (cp) {
+        qbNameEl.textContent = `Sıra: ${cp.name}`;
+        qbMoneyEl.textContent = `${cp.money} ₺`;
+        qbBadgeEl.style.background = cp.color;
+        const pImgSrc = ASSET_MAP[cp.pawnKey];
+        qbBadgeEl.innerHTML = pImgSrc
+          ? `<img src="${pImgSrc}" alt="" onerror="this.parentElement.textContent='${cp.id + 1}'" />`
+          : `${cp.id + 1}`;
+      } else {
+        qbNameEl.textContent = "Oyun bitti";
+        qbMoneyEl.textContent = "";
+      }
+      qbBuy.disabled = btnBuy.disabled;
+      qbEnd.disabled = btnEndTurn.disabled;
+      qbJail.hidden = btnJailPay.disabled && btnJailCard.disabled;
+
+      // Son olaylar (en yeni üstte); sığmayanlar kesilir, tamamı çekmecedeki günlükte
+      miniLogEl.innerHTML = "";
+      game.logs.slice(0, 8).forEach(item => {
+        const div = document.createElement("div");
+        div.className = `log-entry ${item.type}`;
+        div.textContent = item.msg;
+        miniLogEl.appendChild(div);
+      });
+    }
+
+    const TILE_TYPE_LABEL = {
+      start: "Başlangıç karesi",
+      property: "Mülk",
+      card: "Kart karesi",
+      tax: "Vergi karesi",
+      jail: "Hapis / Ziyaret",
+      goToJail: "Hapse Git",
+      parking: "Ücretsiz Otopark"
+    };
+
+    function showTileDetails(tile) {
+      const rows = [];
+      const add = (label, value) =>
+        rows.push(`<div class="prop-row"><span>${label}</span><strong>${value}</strong></div>`);
+
+      add("Tür", TILE_TYPE_LABEL[tile.type] || tile.type);
+
+      if (tile.type === "start") {
+        add("Üzerinden geçince", `+${tile.bonus} ₺`);
+      }
+
+      if (tile.type === "card") {
+        add("Deste", tile.deck === "past" ? "Geçmiş Kartı" : "Düşler Kartı");
+      }
+
+      if (tile.type === "tax") {
+        add("Vergi", `${tile.amount} ₺`);
+      }
+
+      if (tile.type === "property") {
+        const grp = COLOR_GROUPS[tile.group];
+        const owner = tile.ownerId !== null ? game.players[tile.ownerId].name : "Sahipsiz";
+        if (grp) add("Grup", grp.name);
+        add("Fiyat", `${tile.price} ₺`);
+        add("Sahip", owner);
+        if (tile.mortgaged) add("Durum", "İpotekli");
+
+        if (tile.group === "station") {
+          tile.rent.forEach((r, i) => add(`Kira • ${i + 1} istasyon`, `${r} ₺`));
+        } else if (tile.group === "utility") {
+          add("Kira • tek idare", `Zar × ${tile.rent[0]}`);
+          add("Kira • iki idare", `Zar × ${tile.rent[1]}`);
+        } else {
+          const labels = ["Boş arsa", "1 Ev", "2 Ev", "3 Ev", "4 Ev", "Kule"];
+          tile.rent.forEach((r, i) => add(`Kira • ${labels[i] || i}`, `${r} ₺`));
+          if (grp && grp.buildCost) add("Ev / Kule maliyeti", `${grp.buildCost} ₺`);
+          const built = tile.houses === 0 ? "Yok" : (tile.houses === 5 ? "Kule" : `${tile.houses} ev`);
+          add("Yapı", built);
+        }
+      }
+
+      const onTile = game.players.filter(p => !p.bankrupt && p.pos === tile.id).map(p => p.name);
+      if (onTile.length) add("Üzerinde", onTile.join(", "));
+
+      openModal(
+        tile.name,
+        `<div class="prop-list" style="max-height:none;">${rows.join("")}</div>`,
+        [{ label: "Kapat", className: "btn-gold" }]
+      );
+    }
 
     renderAll();
     scheduleAI();
