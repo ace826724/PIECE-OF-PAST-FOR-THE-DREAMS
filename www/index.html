@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piece-of-Past &amp; For the Dreams</title>
+  <style>
+    :root {
+      --bg-dark: #120d0a;
+      --bg-panel: #1d140f;
+      --bg-card: #271b14;
+      --parchment: #ebd9b5;
+      --parchment-dark: #cfb688;
+      --ink: #24170f;
+      --brass: #c99b49;
+      --brass-bright: #f0c975;
+      --bronze: #6b4924;
+      --accent-dream: #598392;
+      --accent-past: #8c3b2b;
+      --ok: #3b7a57;
+      --danger: #9e2a2b;
+      --text-light: #f5ebd6;
+      --text-muted: #bfa982;
+      --border-brass: 1px solid rgba(201, 155, 73, 0.45);
+      --shadow-deep: 0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 25%, #261912 0%, var(--bg-dark) 75%);
+      color: var(--text-light);
+      font-family: "Georgia", "Times New Roman", serif;
+      overflow: hidden;
+    }
+
+    /* Arka plan dişli filigranı */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.06;
+      background-image:
+        radial-gradient(circle at 20% 20%, var(--brass) 2px, transparent 2px),
+        radial-gradient(circle at 80% 70%, var(--brass) 2px, transparent 2px);
+      background-size: 64px 64px;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      width: 100%;
+      height: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    /* Üst Başlık Çubuğu */
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: linear-gradient(90deg, #1a110c 0%, #2b1d14 50%, #1a110c 100%);
+      border: var(--border-brass);
+      border-radius: 10px;
+      box-shadow: var(--shadow-deep);
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title strong {
+      font-size: clamp(0.95rem, 2.2vw, 1.35rem);
+      color: var(--brass-bright);
+      letter-spacing: 0.6px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .brand-title span {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      background: linear-gradient(180deg, #3c291c 0%, #24170f 100%);
+      color: var(--text-light);
+      border: 1px solid var(--brass);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    button.btn:hover:not(:disabled) {
+      filter: brightness(1.15);
+      box-shadow: 0 0 12px rgba(240, 201, 117, 0.3);
+    }
+
+    button.btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    button.btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.btn-gold {
+      background: linear-gradient(180deg, #e0b056 0%, #9b6c22 100%);
+      color: #170e08;
+      border-color: var(--brass-bright);
+    }
+
+    button.btn-danger {
+      background: linear-gradient(180deg, #a33234 0%, #681c1d 100%);
+      border-color: #e07a7b;
+    }
+
+    /* Ana Alan: Sol Tahta + Sağ Komuta/Oyuncu Paneli */
+    main.workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    @media (max-width: 980px) {
+      main.workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(340px, 58vh) 1fr;
+      }
+    }
+
+    /* Tahta Kapsayıcısı */
+    .board-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      min-width: 0;
+      background: radial-gradient(circle, rgba(201, 155, 73, 0.08) 0%, transparent 70%);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: 1.45fr repeat(9, 1fr) 1.45fr;
+      grid-template-rows: 1.45fr repeat(9, 1fr) 1.45fr;
+      width: min(100%, 78vh);
+      height: min(100%, 78vh);
+      aspect-ratio: 1 / 1;
+      background: linear-gradient(145deg, #2b1d14 0%, #160e09 100%);
+      border: 3px solid var(--brass);
+      border-radius: 12px;
+      box-shadow: var(--shadow-deep), inset 0 0 24px rgba(0, 0, 0, 0.75);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 980px) {
+      .board {
+        width: min(95vw, 56vh);
+        height: min(95vw, 56vh);
+      }
+    }
+
+    .tile {
+      position: relative;
+      background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+      color: var(--ink);
+      border: 0.5px solid rgba(58, 37, 18, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px;
+      font-size: clamp(0.45rem, 0.82vw, 0.72rem);
+      line-height: 1.05;
+      cursor: pointer;
+      overflow: hidden;
+      transition: filter 0.12s ease;
+    }
+
+    .tile:hover {
+      filter: brightness(1.06);
+      z-index: 2;
+    }
+
+    .tile.corner {
+      background: radial-gradient(circle at 30% 30%, #f5e6c8 0%, #c7a76c 100%);
+      font-weight: bold;
+    }
+
+    .color-bar {
+      width: 100%;
+      height: 18%;
+      min-height: 5px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .tile-name {
+      text-align: center;
+      font-weight: bold;
+      padding: 0 1px;
+      word-break: break-word;
+    }
+
+    .tile-price {
+      font-size: 0.88em;
+      font-weight: bold;
+      color: #4a2e12;
+    }
+
+    .tile-icon {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .tile-houses {
+      display: flex;
+      gap: 1px;
+      position: absolute;
+      bottom: 1px;
+      left: 2px;
+    }
+
+    .house-pip {
+      width: 5px;
+      height: 5px;
+      background: #1f6f43;
+      border: 0.5px solid #0b2918;
+      border-radius: 1px;
+    }
+
+    .house-pip.hotel {
+      width: 8px;
+      background: #b52626;
+      border-color: #3d0808;
+    }
+
+    .mortgaged-badge {
+      position: absolute;
+      inset: 0;
+      background: rgba(30, 15, 10, 0.62);
+      color: #ffd6a5;
+      font-size: 0.75em;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .owner-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1px solid #fff;
+      box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Oyuncu Piyonları Tahta Üzerinde */
+    .tokens-layer {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1px;
+      max-width: 92%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .pawn-chip {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1.5px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    /* Orta Merkez Bölge (9x9 iç kısım) */
+    .board-center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(201, 155, 73, 0.16) 0%, rgba(20, 13, 9, 0.94) 72%),
+        linear-gradient(135deg, #241710 0%, #140c08 100%);
+      border: 1px solid rgba(201, 155, 73, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .center-emblem h2 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.8vw, 1.45rem);
+      color: var(--brass-bright);
+      letter-spacing: 0.8px;
+    }
+
+    .center-emblem p {
+      margin: 3px 0 0;
+      font-size: clamp(0.68rem, 1vw, 0.85rem);
+      color: var(--text-muted);
+    }
+
+    .decks-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .deck-card {
+      width: clamp(86px, 12vw, 126px);
+      height: clamp(56px, 8vw, 82px);
+      border-radius: 8px;
+      border: 1.5px solid var(--brass);
+      background: linear-gradient(145deg, #3a2618 0%, #1c120b 100%);
+      color: var(--parchment);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.65rem, 0.95vw, 0.82rem);
+      font-weight: bold;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.6);
+      padding: 4px;
+    }
+
+    .deck-card.past {
+      border-color: #c86d51;
+    }
+
+    .deck-card.dream {
+      border-color: #7ab0c4;
+    }
+
+    .dice-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .die-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #f7ecd7 0%, #cbb182 100%);
+      color: #21140b;
+      border: 2px solid #8c6227;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 1px 2px #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      font-weight: bold;
+      transition: transform 0.25s ease;
+    }
+
+    .die-box.rolling {
+      transform: rotate(18deg) scale(1.08);
+    }
+
+    .center-status {
+      max-width: 92%;
+      background: rgba(15, 10, 7, 0.78);
+      border: var(--border-brass);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: clamp(0.72rem, 1vw, 0.88rem);
+      color: var(--parchment);
+    }
+
+    /* Sağ Panel: Oyuncular, Aksiyonlar ve Günlük */
+    aside.side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .panel-box {
+      background: linear-gradient(180deg, var(--bg-panel) 0%, #150e0a 100%);
+      border: var(--border-brass);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: var(--shadow-deep);
+    }
+
+    .panel-box h3 {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      color: var(--brass-bright);
+      border-bottom: 1px solid rgba(201, 155, 73, 0.25);
+      padding-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .players-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(201, 155, 73, 0.18);
+      font-size: 0.82rem;
+    }
+
+    .player-card.active {
+      background: rgba(201, 155, 73, 0.16);
+      border-color: var(--brass-bright);
+      box-shadow: 0 0 10px rgba(240, 201, 117, 0.2);
+    }
+
+    .player-card.bankrupt {
+      opacity: 0.45;
+      text-decoration: line-through;
+    }
+
+    .player-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: #fff;
+      border: 1.5px solid #fff;
+      flex-shrink: 0;
+    }
+
+    .player-money {
+      font-weight: bold;
+      color: var(--brass-bright);
+      text-align: right;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .action-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .log-box {
+      max-height: 165px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.76rem;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.32);
+      border-left: 2.5px solid var(--brass);
+      color: var(--parchment);
+    }
+
+    .log-entry.warn {
+      border-left-color: #e07a5f;
+    }
+
+    .log-entry.good {
+      border-left-color: #6ab04c;
+    }
+
+    /* Alt Bilgi Çubuğu */
+    footer.bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 12px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      background: #150e0a;
+      border: 1px solid rgba(201, 155, 73, 0.25);
+      border-radius: 8px;
+    }
+
+    /* Modal / Diyalog Penceresi */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(460px, 100%);
+      background: linear-gradient(180deg, #2b1d14 0%, #180f0a 100%);
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+      color: var(--text-light);
+    }
+
+    .modal-card h4 {
+      margin: 0 0 8px;
+      color: var(--brass-bright);
+      font-size: 1.08rem;
+    }
+
+    .modal-card p {
+      margin: 0 0 12px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--parchment);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .prop-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(201, 155, 73, 0.25);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-title">
+        <strong>PIECE-OF-PAST &amp; FOR THE DREAMS</strong>
+        <span>Antik Buhar, Düşler ve Mülk Mimarisi • Klasik Tahta Oyunu</span>
+      </div>
+      <div class="top-controls">
+        <button id="btnSound" class="btn" type="button">Ses: Açık</button>
+        <button id="btnSetup" class="btn" type="button">Yeni Oyun Kur</button>
+        <button id="btnRules" class="btn" type="button">Kurallar</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-stage">
+        <div id="board" class="board" aria-label="Oyun Tahtası">
+          <div class="board-center">
+            <div class="center-emblem">
+              <h2>PIECE-OF-PAST &amp; FOR THE DREAMS</h2>
+              <p id="turnBanner">Sıra hazırlanıyor...</p>
+            </div>
+
+            <div class="decks-row">
+              <div id="deckPast" class="deck-card past">
+                <span>GEÇMİŞ KARTI</span>
+                <small style="opacity:0.75;font-size:0.7em;">Deste</small>
+              </div>
+              <div id="deckDream" class="deck-card dream">
+                <span>DÜŞLER KARTI</span>
+                <small style="opacity:0.75;font-size:0.7em;">Deste</small>
+              </div>
+            </div>
+
+            <div class="dice-area">
+              <div id="die1" class="die-box">🎲</div>
+              <div id="die2" class="die-box">🎲</div>
+              <button id="btnRoll" class="btn btn-gold" type="button">Zar At</button>
+            </div>
+
+            <div id="centerStatus" class="center-status">
+              Oyuna başlamak için Zar At düğmesine bas.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="panel-box">
+          <h3>
+            <span>Oyuncular &amp; Hazineler</span>
+            <span id="roundLabel" style="font-size:0.76rem;color:var(--text-muted);">Tur 1</span>
+          </h3>
+          <div id="playersList" class="players-list"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3><span>Eylemler</span></h3>
+          <div class="action-grid">
+            <button id="btnBuy" class="btn btn-gold" type="button" disabled>Mülkü Satın Al</button>
+            <button id="btnEndTurn" class="btn" type="button" disabled>Sırayı Devret</button>
+            <button id="btnManageProps" class="btn" type="button">Mülk / İnşaat / İpotek</button>
+            <button id="btnJailPay" class="btn" type="button" disabled>Kefalet Öde (50 ₺)</button>
+            <button id="btnJailCard" class="btn full" type="button" disabled>Hapis Çıkış Kartı Kullan</button>
+          </div>
+        </div>
+
+        <div class="panel-box" style="flex:1;min-height:110px;display:flex;flex-direction:column;">
+          <h3><span>Olay Günlüğü</span></h3>
+          <div id="logBox" class="log-box"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      <span>Capacitor • Node 22 • Java 21 Uyumlu Web Motoru</span>
+      <span id="selectedTileInfo">Bir karenin üzerine tıklayarak detay gör.</span>
+    </footer>
+  </div>
+
+  <!-- Modal Pencere -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h4 id="modalTitle">Başlık</h4>
+      <div id="modalBody"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. GÖRSEL VARLIK HARİTASI (Steampunk / Antik / Düş Obje Sırası)
+       ========================================================================= */
+    const ASSET_MAP = {
+      pawn3: "assets/03.png",
+      pawn4: "assets/04.png",
+      pawn5: "assets/05.png",
+      pawn6: "assets/06.png",
+      pastCard: "assets/09.png",
+      pastBack: "assets/10.png",
+      dreamBack: "assets/12.png",
+      start: "assets/13.png",
+      jail: "assets/14.png",
+      parking: "assets/15.png",
+      goToJail: "assets/16.png",
+      electric: "assets/17.png",
+      water: "assets/18.png",
+      tax: "assets/19.png",
+      coin: "assets/20.png",
+      dice: "assets/21.png",
+      icon: "assets/22.png"
+    };
+
+    /* =========================================================================
+       2. WEB AUDIO API — PROSEDÜREL STEAMPUNK SES MOTORU
+       ========================================================================= */
+    class SteampunkAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      ensureContext() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      tone(freq, duration = 0.12, type = "triangle", gainPeak = 0.08, delay = 0) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+      roll() {
+        this.tone(220, 0.07, "square", 0.05, 0);
+        this.tone(310, 0.07, "square", 0.05, 0.07);
+        this.tone(265, 0.09, "triangle", 0.07, 0.14);
+      }
+      step() {
+        this.tone(440, 0.045, "triangle", 0.05, 0);
+      }
+      coin() {
+        this.tone(1180, 0.09, "sine", 0.08, 0);
+        this.tone(1580, 0.14, "sine", 0.08, 0.07);
+      }
+      card() {
+        this.tone(190, 0.14, "sawtooth", 0.04, 0);
+        this.tone(280, 0.12, "triangle", 0.05, 0.06);
+      }
+      jail() {
+        this.tone(150, 0.22, "sawtooth", 0.08, 0);
+        this.tone(110, 0.28, "triangle", 0.08, 0.14);
+      }
+    }
+
+    /* =========================================================================
+       3. TAHTA VERİSİ (40 KARE) & KART DESTELERİ
+       ========================================================================= */
+    const COLOR_GROUPS = {
+      sepia: { name: "Eski Kahve", hex: "#6e472b", buildCost: 50 },
+      sky: { name: "Gökyüzü Çarkı", hex: "#5b8fa8", buildCost: 50 },
+      plum: { name: "Düş Moru", hex: "#7d4e7d", buildCost: 100 },
+      amber: { name: "Kehribar", hex: "#c87d20", buildCost: 100 },
+      crimson: { name: "Kızıl Buhar", hex: "#a62c2b", buildCost: 150 },
+      gold: { name: "Altın Saat", hex: "#d4a017", buildCost: 150 },
+      emerald: { name: "Zümrüt Vadi", hex: "#2e7d5b", buildCost: 200 },
+      cobalt: { name: "Gece Mavisi", hex: "#264d73", buildCost: 200 },
+      station: { name: "Buhar İstasyonu", hex: "#4a3f35", buildCost: 0 },
+      utility: { name: "İdare", hex: "#6c5b3e", buildCost: 0 }
+    };
+
+    function createBoardData() {
+      const tiles = [
+        { id: 0, type: "start", name: "START / GO", assetKey: "start", bonus: 200 },
+        { id: 1, type: "property", group: "sepia", name: "Saatçi Sokağı", price: 60, rent: [2, 10, 30, 90, 160, 250] },
+        { id: 2, type: "card", deck: "past", name: "Geçmiş Kartı", assetKey: "pastCard" },
+        { id: 3, type: "property", group: "sepia", name: "Bakırcılar Çarşısı", price: 60, rent: [4, 20, 60, 180, 320, 450] },
+        { id: 4, type: "tax", name: "İmparatorluk Vergisi", assetKey: "tax", amount: 200 },
+        { id: 5, type: "property", group: "station", name: "Kuzey Garı", price: 200, rent: [25, 50, 100, 200] },
+        { id: 6, type: "property", group: "sky", name: "Rüzgâr Kulesi", price: 100, rent: [6, 30, 90, 270, 400, 550] },
+        { id: 7, type: "card", deck: "dream", name: "Düşler Kartı", assetKey: "dreamBack" },
+        { id: 8, type: "property", group: "sky", name: "Bulut İskelesi", price: 100, rent: [6, 30, 90, 270, 400, 550] },
+        { id: 9, type: "property", group: "sky", name: "Aether Rasathanesi", price: 120, rent: [8, 40, 100, 300, 450, 600] },
+
+        { id: 10, type: "jail", name: "Hapis / Ziyaret", assetKey: "jail" },
+        { id: 11, type: "property", group: "plum", name: "Gölge Arşivi", price: 140, rent: [10, 50, 150, 450, 625, 750] },
+        { id: 12, type: "property", group: "utility", name: "Elektrik İdaresi", assetKey: "electric", price: 150, rent: [4, 10] },
+        { id: 13, type: "property", group: "plum", name: "Fısıltı Kütüphanesi", price: 140, rent: [10, 50, 150, 450, 625, 750] },
+        { id: 14, type: "property", group: "plum", name: "Simya Atölyesi", price: 160, rent: [12, 60, 180, 500, 700, 900] },
+        { id: 15, type: "property", group: "station", name: "Doğu Garı", price: 200, rent: [25, 50, 100, 200] },
+        { id: 16, type: "property", group: "amber", name: "Kehribar Konağı", price: 180, rent: [14, 70, 200, 550, 750, 950] },
+        { id: 17, type: "card", deck: "past", name: "Geçmiş Kartı", assetKey: "pastCard" },
+        { id: 18, type: "property", group: "amber", name: "Pirinç Köprü", price: 180, rent: [14, 70, 200, 550, 750, 950] },
+        { id: 19, type: "property", group: "amber", name: "Kıvılcım Meydanı", price: 200, rent: [16, 80, 220, 600, 800, 1000] },
+
+        { id: 20, type: "parking", name: "Ücretsiz Otopark", assetKey: "parking" },
+        { id: 21, type: "property", group: "crimson", name: "Kızıl Kazan Dairesi", price: 220, rent: [18, 90, 250, 700, 875, 1050] },
+        { id: 22, type: "card", deck: "dream", name: "Düşler Kartı", assetKey: "dreamBack" },
+        { id: 23, type: "property", group: "crimson", name: "Dökümhane Bulvarı", price: 220, rent: [18, 90, 250, 700, 875, 1050] },
+        { id: 24, type: "property", group: "crimson", name: "Buhar Sarayı", price: 240, rent: [20, 100, 300, 750, 925, 1100] },
+        { id: 25, type: "property", group: "station", name: "Güney Garı", price: 200, rent: [25, 50, 100, 200] },
+        { id: 26, type: "property", group: "gold", name: "Altın Sarkaç Caddesi", price: 260, rent: [22, 110, 330, 800, 975, 1150] },
+        { id: 27, type: "property", group: "gold", name: "Kronometre Parkı", price: 260, rent: [22, 110, 330, 800, 975, 1150] },
+        { id: 28, type: "property", group: "utility", name: "Su İdaresi", assetKey: "water", price: 150, rent: [4, 10] },
+        { id: 29, type: "property", group: "gold", name: "Usta Saatçiler Kulesi", price: 280, rent: [24, 120, 360, 850, 1025, 1200] },
+
+        { id: 30, type: "goToJail", name: "Hapse Git", assetKey: "goToJail" },
+        { id: 31, type: "property", group: "emerald", name: "Zümrüt Bahçesi", price: 300, rent: [26, 130, 390, 900, 1100, 1275] },
+        { id: 32, type: "property", group: "emerald", name: "Kristal Sera", price: 300, rent: [26, 130, 390, 900, 1100, 1275] },
+        { id: 33, type: "card", deck: "past", name: "Geçmiş Kartı", assetKey: "pastCard" },
+        { id: 34, type: "property", group: "emerald", name: "Kadim Çeşme Yolu", price: 320, rent: [28, 150, 450, 1000, 1200, 1400] },
+        { id: 35, type: "property", group: "station", name: "Batı Zeplin Limanı", price: 200, rent: [25, 50, 100, 200] },
+        { id: 36, type: "card", deck: "dream", name: "Düşler Kartı", assetKey: "dreamBack" },
+        { id: 37, type: "property", group: "cobalt", name: "Yıldız Haritası Tepesi", price: 350, rent: [35, 175, 500, 1100, 1300, 1500] },
+        { id: 38, type: "tax", name: "Lüks Düş Vergisi", assetKey: "tax", amount: 100 },
+        { id: 39, type: "property", group: "cobalt", name: "Sonsuz Düşler Kalesi", price: 400, rent: [50, 200, 600, 1400, 1700, 2000] }
+      ];
+
+      return tiles.map(t => ({
+        ...t,
+        ownerId: null,
+        houses: 0, // 5 = Otel/Kule
+        mortgaged: false
+      }));
+    }
+
+    const PAST_CARDS = [
+      { title: "Kadim Sandık", text: "Geçmişten kalan altın kesesi bulundu: +150 ₺ kazan.", action: "money", value: 150 },
+      { title: "Bakım Faturası", text: "Atölye kazanları için -50 ₺ öde.", action: "money", value: -50 },
+      { title: "Başlangıca Dönüş", text: "START / GO karesine ilerle ve +200 ₺ al.", action: "moveTo", pos: 0, passGo: true },
+      { title: "Hapis Anahtarı", text: "Hapis Çıkış Kartı kazandın (saklanabilir).", action: "jailCard" },
+      { title: "Düşler Köprüsü", text: "Düşler Kartı çekmek için en yakın Düşler karesine git.", action: "nearestCard", deck: "dream" },
+      { title: "Restorasyon Bedeli", text: "Her ev/kule için 25 ₺ bakım öde.", action: "repairs", perHouse: 25 }
+    ];
+
+    const DREAM_CARDS = [
+      { title: "Kanatlı Rüzgâr", text: "Düşler Kalesi'ne (39) doğru süzül.", action: "moveTo", pos: 39, passGo: true },
+      { title: "Zeplin Bileti", text: "Kuzey Garı'na (5) ilerle; START geçersen +200 ₺ al.", action: "moveTo", pos: 5, passGo: true },
+      { title: "Rüya Hazinesi", text: "Düşler alemi sana +100 ₺ bahşetti.", action: "money", value: 100 },
+      { title: "Sisli Saat", text: "3 kare geri git.", action: "moveRel", delta: -3 },
+      { title: "Nöbetçi Düdüğü", text: "Hapse Git! Doğrudan Hapis karesine (10) gönderildin.", action: "goToJail" },
+      { title: "İmparatorluk Şenliği", text: "Her oyuncudan 25 ₺ topla.", action: "collectEach", value: 25 }
+    ];
+
+    /* =========================================================================
+       4. OYUN MOTORU SINIFI
+       ========================================================================= */
+    class MonopolyEngine {
+      constructor() {
+        this.audio = new SteampunkAudio();
+        this.tiles = createBoardData();
+        this.players = [];
+        this.currentIndex = 0;
+        this.round = 1;
+        this.doublesCount = 0;
+        this.hasRolled = false;
+        this.pendingBuyTileId = null;
+        this.lastDice = [1, 1];
+        this.logs = [];
+        this.setupDefaultPlayers();
+      }
+
+      setupDefaultPlayers(configs = null) {
+        const defaultConfigs = configs || [
+          { name: "Kaptan", color: "#b53438", isAI: false, pawnKey: "pawn3" },
+          { name: "Saatçi (YZ)", color: "#2b6cb0", isAI: true, pawnKey: "pawn4" },
+          { name: "Simyacı (YZ)", color: "#2f855a", isAI: true, pawnKey: "pawn5" }
+        ];
+
+        this.tiles = createBoardData();
+        this.players = defaultConfigs.map((cfg, idx) => ({
+          id: idx,
+          name: cfg.name,
+          color: cfg.color,
+          pawnKey: cfg.pawnKey,
+          isAI: !!cfg.isAI,
+          money: 1500,
+          pos: 0,
+          inJail: false,
+          jailTurns: 0,
+          jailCards: 0,
+          bankrupt: false
+        }));
+
+        this.currentIndex = 0;
+        this.round = 1;
+        this.doublesCount = 0;
+        this.hasRolled = false;
+        this.pendingBuyTileId = null;
+        this.logs = [];
+        this.log("Yeni oyun başladı. Her oyuncuya 1.500 ₺ verildi.", "good");
+      }
+
+      get currentPlayer() {
+        return this.players[this.currentIndex];
+      }
+
+      log(msg, type = "") {
+        this.logs.unshift({ msg, type, time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) });
+        if (this.logs.length > 60) this.logs.pop();
+      }
+
+      activePlayers() {
+        return this.players.filter(p => !p.bankrupt);
+      }
+
+      ownsFullGroup(playerId, group) {
+        if (!group || group === "station" || group === "utility") return false;
+        const groupTiles = this.tiles.filter(t => t.group === group);
+        return groupTiles.length > 0 && groupTiles.every(t => t.ownerId === playerId && !t.mortgaged);
+      }
+
+      calculateRent(tile, diceSum) {
+        if (!tile || tile.type !== "property" || tile.ownerId === null || tile.mortgaged) return 0;
+        const owner = this.players[tile.ownerId];
+        if (!owner || owner.bankrupt) return 0;
+
+        if (tile.group === "station") {
+          const count = this.tiles.filter(t => t.group === "station" && t.ownerId === owner.id && !t.mortgaged).length;
+          return tile.rent[Math.max(0, count - 1)] || 25;
+        }
+
+        if (tile.group === "utility") {
+          const count = this.tiles.filter(t => t.group === "utility" && t.ownerId === owner.id && !t.mortgaged).length;
+          const mult = count >= 2 ? tile.rent[1] : tile.rent[0];
+          return (diceSum || 6) * mult;
+        }
+
+        if (tile.houses > 0) {
+          return tile.rent[tile.houses] || tile.rent[0];
+        }
+
+        const base = tile.rent[0];
+        return this.ownsFullGroup(owner.id, tile.group) ? base * 2 : base;
+      }
+
+      payMoney(fromPlayer, toPlayer, amount) {
+        if (amount <= 0) return;
+        if (fromPlayer.money >= amount) {
+          fromPlayer.money -= amount;
+          if (toPlayer && !toPlayer.bankrupt) toPlayer.money += amount;
+        } else {
+          const available = Math.max(0, fromPlayer.money);
+          fromPlayer.money = 0;
+          if (toPlayer && !toPlayer.bankrupt) toPlayer.money += available;
+          this.declareBankrupt(fromPlayer, toPlayer);
+        }
+      }
+
+      declareBankrupt(player, creditor) {
+        if (player.bankrupt) return;
+        player.bankrupt = true;
+        this.tiles.forEach(t => {
+          if (t.ownerId === player.id) {
+            t.ownerId = creditor && !creditor.bankrupt ? creditor.id : null;
+            t.houses = 0;
+            t.mortgaged = false;
+          }
+        });
+        this.log(`${player.name} iflas etti ve oyundan elendi!`, "warn");
+      }
+
+      sendToJail(player) {
+        player.pos = 10;
+        player.inJail = true;
+        player.jailTurns = 0;
+        this.doublesCount = 0;
+        this.hasRolled = true;
+        this.pendingBuyTileId = null;
+        this.audio.jail();
+        this.log(`${player.name} Hapis karesine gönderildi!`, "warn");
+      }
+
+      movePlayerSteps(player, steps, diceSum) {
+        const direction = steps >= 0 ? 1 : -1;
+        const count = Math.abs(steps);
+        for (let i = 0; i < count; i++) {
+          player.pos = (player.pos + direction + 40) % 40;
+          if (direction > 0 && player.pos === 0) {
+            player.money += 200;
+            this.audio.coin();
+            this.log(`${player.name} START / GO üzerinden geçti (+200 ₺).`, "good");
+          }
+          this.audio.step();
+        }
+        this.resolveTile(player, diceSum);
+      }
+
+      movePlayerTo(player, targetPos, passGo, diceSum) {
+        if (passGo && targetPos < player.pos) {
+          player.money += 200;
+          this.audio.coin();
+          this.log(`${player.name} START / GO geçişiyle +200 ₺ aldı.`, "good");
+        }
+        player.pos = ((targetPos % 40) + 40) % 40;
+        this.resolveTile(player, diceSum);
+      }
+
+      resolveTile(player, diceSum) {
+        const tile = this.tiles[player.pos];
+        this.pendingBuyTileId = null;
+
+        if (tile.type === "start") {
+          this.log(`${player.name} START / GO karesinde durdu.`, "good");
+          return;
+        }
+
+        if (tile.type === "parking") {
+          this.log(`${player.name} Ücretsiz Otoparkta dinleniyor.`);
+          return;
+        }
+
+        if (tile.type === "goToJail") {
+          this.sendToJail(player);
+          return;
+        }
+
+        if (tile.type === "jail") {
+          this.log(`${player.name} Hapis / Ziyaret alanında.`);
+          return;
+        }
+
+        if (tile.type === "tax") {
+          this.log(`${player.name}, ${tile.name} için ${tile.amount} ₺ ödedi.`, "warn");
+          this.payMoney(player, null, tile.amount);
+          return;
+        }
+
+        if (tile.type === "card") {
+          const pool = tile.deck === "dream" ? DREAM_CARDS : PAST_CARDS;
+          const card = pool[Math.floor(Math.random() * pool.length)];
+          this.audio.card();
+          this.log(`${player.name} [${tile.name}] çekti: ${card.title}`, "good");
+          this.applyCard(player, card, diceSum);
+          return;
+        }
+
+        if (tile.type === "property") {
+          if (tile.ownerId === null) {
+            if (player.money >= tile.price) {
+              this.pendingBuyTileId = tile.id;
+              this.log(`${tile.name} sahipsiz (${tile.price} ₺). Satın alınabilir.`);
+            } else {
+              this.log(`${tile.name} (${tile.price} ₺) için bakiye yetersiz.`);
+            }
+          } else if (tile.ownerId !== player.id) {
+            const owner = this.players[tile.ownerId];
+            if (tile.mortgaged) {
+              this.log(`${tile.name} ipotekli olduğu için kira ödenmedi.`);
+              return;
+            }
+            const rent = this.calculateRent(tile, diceSum);
+            this.log(`${player.name}, ${owner.name} adlı oyuncuya ${tile.name} için ${rent} ₺ kira ödedi.`, "warn");
+            this.payMoney(player, owner, rent);
+          } else {
+            this.log(`${player.name} kendi mülkünde (${tile.name}).`);
+          }
+        }
+      }
+
+      applyCard(player, card, diceSum) {
+        if (card.action === "money") {
+          if (card.value >= 0) {
+            player.money += card.value;
+            this.audio.coin();
+          } else {
+            this.payMoney(player, null, Math.abs(card.value));
+          }
+        } else if (card.action === "moveTo") {
+          this.movePlayerTo(player, card.pos, card.passGo, diceSum);
+        } else if (card.action === "moveRel") {
+          this.movePlayerSteps(player, card.delta, diceSum);
+        } else if (card.action === "goToJail") {
+          this.sendToJail(player);
+        } else if (card.action === "jailCard") {
+          player.jailCards += 1;
+        } else if (card.action === "nearestCard") {
+          let idx = (player.pos + 1) % 40;
+          while (this.tiles[idx].type !== "card" || this.tiles[idx].deck !== card.deck) {
+            idx = (idx + 1) % 40;
+          }
+          this.movePlayerTo(player, idx, idx < player.pos, diceSum);
+        } else if (card.action === "repairs") {
+          const totalHouses = this.tiles
+            .filter(t => t.ownerId === player.id)
+            .reduce((acc, t) => acc + t.houses, 0);
+          const cost = totalHouses * card.perHouse;
+          if (cost > 0) this.payMoney(player, null, cost);
+        }
+      }
+
+      rollDice() {
+        const player = this.currentPlayer;
+        if (!player || player.bankrupt) return null;
+
+        this.audio.roll();
+        const d1 = Math.floor(Math.random() * 6) + 1;
+        const d2 = Math.floor(Math.random() * 6) + 1;
+        this.lastDice = [d1, d2];
+        const sum = d1 + d2;
+        const isDouble = d1 === d2;
+
+        if (player.inJail) {
+          if (isDouble) {
+            player.inJail = false;
+            player.jailTurns = 0;
+            this.hasRolled = true;
+            this.log(`${player.name} çift atarak Hapisten çıktı! (${d1}+${d2})`, "good");
+            this.movePlayerSteps(player, sum, sum);
+          } else {
+            player.jailTurns += 1;
+            this.hasRolled = true;
+            if (player.jailTurns >= 3) {
+              this.log(`${player.name} 3. denemede de çift atamadı, 50 ₺ kefaletle çıktı.`, "warn");
+              this.payMoney(player, null, 50);
+              player.inJail = false;
+              player.jailTurns = 0;
+              if (!player.bankrupt) this.movePlayerSteps(player, sum, sum);
+            } else {
+              this.log(`${player.name} Hapiste kaldı (${player.jailTurns}/3 deneme).`);
+            }
+          }
+          return { d1, d2, sum, isDouble };
+        }
+
+        if (isDouble) {
+          this.doublesCount += 1;
+          if (this.doublesCount >= 3) {
+            this.log(`${player.name} üst üste 3 çift attı! Hapse gönderildi.`, "warn");
+            this.sendToJail(player);
+            return { d1, d2, sum, isDouble };
+          }
+          this.hasRolled = false; // Çift atan tekrar zar atabilir
+          this.log(`${player.name} ÇİFT attı (${d1}+${d2})! Ekstra zar hakkı kazandı.`, "good");
+        } else {
+          this.hasRolled = true;
+        }
+
+        this.movePlayerSteps(player, sum, sum);
+        return { d1, d2, sum, isDouble };
+      }
+
+      buyPendingProperty() {
+        const player = this.currentPlayer;
+        const tile = this.tiles.find(t => t.id === this.pendingBuyTileId);
+        if (!player || !tile || tile.ownerId !== null) return false;
+        if (player.money < tile.price) return false;
+
+        player.money -= tile.price;
+        tile.ownerId = player.id;
+        this.pendingBuyTileId = null;
+        this.audio.coin();
+        this.log(`${player.name}, ${tile.name} mülkünü ${tile.price} ₺ karşılığında satın aldı.`, "good");
+        return true;
+      }
+
+      buildHouse(tileId) {
+        const player = this.currentPlayer;
+        const tile = this.tiles[tileId];
+        if (!tile || tile.ownerId !== player.id || tile.mortgaged) return false;
+        const grp = COLOR_GROUPS[tile.group];
+        if (!grp || !grp.buildCost || !this.ownsFullGroup(player.id, tile.group)) return false;
+        if (tile.houses >= 5 || player.money < grp.buildCost) return false;
+
+        player.money -= grp.buildCost;
+        tile.houses += 1;
+        this.audio.coin();
+        this.log(`${player.name}, ${tile.name} üzerine ${tile.houses === 5 ? "Kule/Otel" : "Ev"} inşa etti.`, "good");
+        return true;
+      }
+
+      toggleMortgage(tileId) {
+        const player = this.currentPlayer;
+        const tile = this.tiles[tileId];
+        if (!tile || tile.ownerId !== player.id || tile.houses > 0) return false;
+
+        const half = Math.floor(tile.price / 2);
+        if (!tile.mortgaged) {
+          tile.mortgaged = true;
+          player.money += half;
+          this.audio.coin();
+          this.log(`${player.name}, ${tile.name} mülkünü ipotekledi (+${half} ₺).`, "warn");
+          return true;
+        } else {
+          const redeem = Math.ceil(half * 1.1);
+          if (player.money < redeem) return false;
+          player.money -= redeem;
+          tile.mortgaged = false;
+          this.audio.coin();
+          this.log(`${player.name}, ${tile.name} ipoteğini kaldırdı (-${redeem} ₺).`, "good");
+          return true;
+        }
+      }
+
+      nextTurn() {
+        const alive = this.activePlayers();
+        if (alive.length <= 1) return;
+
+        let next = (this.currentIndex + 1) % this.players.length;
+        let guard = 0;
+        while (this.players[next].bankrupt && guard < this.players.length) {
+          next = (next + 1) % this.players.length;
+          guard++;
+        }
+        if (next <= this.currentIndex) {
+          this.round += 1;
+        }
+        this.currentIndex = next;
+        this.doublesCount = 0;
+        this.hasRolled = false;
+        this.pendingBuyTileId = null;
+        this.log(`Sıra ${this.currentPlayer.name} oyuncusunda.`);
+      }
+    }
+
+    /* =========================================================================
+       5. ARAYÜZ YÖNETİCİSİ & YAPAY ZEKÂ DÖNGÜSÜ
+       ========================================================================= */
+    const game = new MonopolyEngine();
+
+    const boardEl = document.getElementById("board");
+    const playersListEl = document.getElementById("playersList");
+    const logBoxEl = document.getElementById("logBox");
+    const die1El = document.getElementById("die1");
+    const die2El = document.getElementById("die2");
+    const btnRoll = document.getElementById("btnRoll");
+    const btnBuy = document.getElementById("btnBuy");
+    const btnEndTurn = document.getElementById("btnEndTurn");
+    const btnManageProps = document.getElementById("btnManageProps");
+    const btnJailPay = document.getElementById("btnJailPay");
+    const btnJailCard = document.getElementById("btnJailCard");
+    const btnSound = document.getElementById("btnSound");
+    const btnSetup = document.getElementById("btnSetup");
+    const btnRules = document.getElementById("btnRules");
+    const centerStatusEl = document.getElementById("centerStatus");
+    const turnBannerEl = document.getElementById("turnBanner");
+    const roundLabelEl = document.getElementById("roundLabel");
+    const selectedTileInfoEl = document.getElementById("selectedTileInfo");
+
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+    const modalActions = document.getElementById("modalActions");
+
+    function openModal(title, htmlContent, buttons) {
+      modalTitle.textContent = title;
+      modalBody.innerHTML = htmlContent;
+      modalActions.innerHTML = "";
+      buttons.forEach(b => {
+        const btn = document.createElement("button");
+        btn.className = `btn ${b.className || ""}`.trim();
+        btn.type = "button";
+        btn.textContent = b.label;
+        btn.addEventListener("click", () => {
+          closeModal();
+          if (b.onClick) b.onClick();
+        });
+        modalActions.appendChild(btn);
+      });
+      modalBackdrop.classList.add("open");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+    }
+
+    modalBackdrop.addEventListener("click", e => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    /* 40 kareyi 11x11 grid koordinatlarına yerleştir */
+    function getGridCoords(tileId) {
+      if (tileId === 0) return { col: 11, row: 11 };
+      if (tileId >= 1 && tileId <= 9) return { col: 11 - tileId, row: 11 };
+      if (tileId === 10) return { col: 1, row: 11 };
+      if (tileId >= 11 && tileId <= 19) return { col: 1, row: 11 - (tileId - 10) };
+      if (tileId === 20) return { col: 1, row: 1 };
+      if (tileId >= 21 && tileId <= 29) return { col: 1 + (tileId - 20), row: 1 };
+      if (tileId === 30) return { col: 11, row: 1 };
+      return { col: 11, row: 1 + (tileId - 30) }; // 31..39
+    }
+
+    function renderBoard() {
+      // Merkez hariç eski kareleri temizle
+      boardEl.querySelectorAll(".tile").forEach(el => el.remove());
+
+      game.tiles.forEach(tile => {
+        const { col, row } = getGridCoords(tile.id);
+        const el = document.createElement("div");
+        const isCorner = [0, 10, 20, 30].includes(tile.id);
+        el.className = `tile ${isCorner ? "corner" : ""}`;
+        el.style.gridColumn = col;
+        el.style.gridRow = row;
+
+        if (tile.group && COLOR_GROUPS[tile.group] && !["station", "utility"].includes(tile.group)) {
+          const bar = document.createElement("div");
+          bar.className = "color-bar";
+          bar.style.background = COLOR_GROUPS[tile.group].hex;
+          el.appendChild(bar);
+        }
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "tile-name";
+        nameEl.textContent = tile.name;
+        el.appendChild(nameEl);
+
+        if (tile.price) {
+          const priceEl = document.createElement("div");
+          priceEl.className = "tile-price";
+          priceEl.textContent = `${tile.price} ₺`;
+          el.appendChild(priceEl);
+        } else if (tile.amount) {
+          const amtEl = document.createElement("div");
+          amtEl.className = "tile-price";
+          amtEl.textContent = `-${tile.amount} ₺`;
+          el.appendChild(amtEl);
+        }
+
+        if (tile.ownerId !== null && game.players[tile.ownerId]) {
+          const dot = document.createElement("span");
+          dot.className = "owner-dot";
+          dot.style.background = game.players[tile.ownerId].color;
+          el.appendChild(dot);
+        }
+
+        if (tile.houses > 0) {
+          const hWrap = document.createElement("div");
+          hWrap.className = "tile-houses";
+          if (tile.houses === 5) {
+            const hotel = document.createElement("span");
+            hotel.className = "house-pip hotel";
+            hWrap.appendChild(hotel);
+          } else {
+            for (let h = 0; h < tile.houses; h++) {
+              const pip = document.createElement("span");
+              pip.className = "house-pip";
+              hWrap.appendChild(pip);
+            }
+          }
+          el.appendChild(hWrap);
+        }
+
+        if (tile.mortgaged) {
+          const mBadge = document.createElement("div");
+          mBadge.className = "mortgaged-badge";
+          mBadge.textContent = "İPOTEK";
+          el.appendChild(mBadge);
+        }
+
+        const tokensLayer = document.createElement("div");
+        tokensLayer.className = "tokens-layer";
+        game.players.forEach(p => {
+          if (!p.bankrupt && p.pos === tile.id) {
+            const chip = document.createElement("span");
+            chip.className = "pawn-chip";
+            chip.style.background = p.color;
+            chip.textContent = p.id + 1;
+            tokensLayer.appendChild(chip);
+          }
+        });
+        el.appendChild(tokensLayer);
+
+        el.addEventListener("click", () => {
+          const ownerTxt = tile.ownerId !== null ? game.players[tile.ownerId].name : "Sahipsiz";
+          const rentTxt = tile.type === "property" ? ` | Baz Kira: ${tile.rent[0]} ₺` : "";
+          selectedTileInfoEl.textContent = `#${tile.id} ${tile.name} • Sahip: ${ownerTxt}${rentTxt}`;
+        });
+
+        boardEl.appendChild(el);
+      });
+    }
+
+    function renderPlayersAndLog() {
+      roundLabelEl.textContent = `Tur ${game.round}`;
+      const cp = game.currentPlayer;
+      turnBannerEl.textContent = cp
+        ? `Sıra: ${cp.name} ${cp.isAI ? "(YZ)" : "(Oyuncu)"} • Hazine: ${cp.money} ₺`
+        : "Oyun bitti";
+
+      playersListEl.innerHTML = "";
+      game.players.forEach(p => {
+        const card = document.createElement("div");
+        card.className = `player-card ${p.id === game.currentIndex ? "active" : ""} ${p.bankrupt ? "bankrupt" : ""}`;
+        const propCount = game.tiles.filter(t => t.ownerId === p.id).length;
+        card.innerHTML = `
+          <div class="player-meta">
+            <span class="player-badge" style="background:${p.color}">${p.id + 1}</span>
+            <div>
+              <div><strong>${p.name}</strong> ${p.inJail ? "⛓️" : ""} ${p.jailCards > 0 ? `🗝️x${p.jailCards}` : ""}</div>
+              <small style="color:var(--text-muted)">Mülk: ${propCount} • Konum: #${p.pos}</small>
+            </div>
+          </div>
+          <div class="player-money">${p.money} ₺</div>
+        `;
+        playersListEl.appendChild(card);
+      });
+
+      logBoxEl.innerHTML = "";
+      game.logs.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `log-entry ${item.type}`;
+        div.textContent = `[${item.time}] ${item.msg}`;
+        logBoxEl.appendChild(div);
+      });
+    }
+
+    function updateControls() {
+      const cp = game.currentPlayer;
+      const alive = game.activePlayers();
+
+      if (alive.length <= 1) {
+        const winner = alive[0];
+        btnRoll.disabled = true;
+        btnBuy.disabled = true;
+        btnEndTurn.disabled = true;
+        btnJailPay.disabled = true;
+        btnJailCard.disabled = true;
+        if (winner) {
+          centerStatusEl.textContent = `🏆 Kazanan: ${winner.name} (${winner.money} ₺)!`;
+        }
+        return;
+      }
+
+      const isHumanTurn = cp && !cp.isAI && !cp.bankrupt;
+      btnRoll.disabled = !isHumanTurn || game.hasRolled;
+      btnBuy.disabled = !isHumanTurn || game.pendingBuyTileId === null;
+      btnEndTurn.disabled = !isHumanTurn || (!game.hasRolled && game.doublesCount === 0);
+      btnJailPay.disabled = !isHumanTurn || !cp.inJail || cp.money < 50;
+      btnJailCard.disabled = !isHumanTurn || !cp.inJail || cp.jailCards <= 0;
+
+      if (game.pendingBuyTileId !== null) {
+        const t = game.tiles[game.pendingBuyTileId];
+        centerStatusEl.textContent = `${t.name} satın alınabilir (${t.price} ₺).`;
+      } else if (game.logs[0]) {
+        centerStatusEl.textContent = game.logs[0].msg;
+      }
+    }
+
+    function renderAll() {
+      renderBoard();
+      renderPlayersAndLog();
+      updateControls();
+    }
+
+    /* Basit Yapay Zekâ Tur Yöneticisi */
+    let aiTimer = null;
+    function scheduleAI() {
+      clearTimeout(aiTimer);
+      const cp = game.currentPlayer;
+      const alive = game.activePlayers();
+      if (!cp || !cp.isAI || cp.bankrupt || alive.length <= 1) return;
+
+      aiTimer = setTimeout(() => {
+        if (cp.inJail) {
+          if (cp.jailCards > 0) {
+            cp.jailCards -= 1;
+            cp.inJail = false;
+            cp.jailTurns = 0;
+            game.log(`${cp.name} (YZ) Hapis Çıkış Kartı kullandı.`, "good");
+          } else if (cp.money >= 250) {
+            game.payMoney(cp, null, 50);
+            cp.inJail = false;
+            cp.jailTurns = 0;
+            game.log(`${cp.name} (YZ) 50 ₺ kefalet ödedi.`, "warn");
+          }
+        }
+
+        if (!game.hasRolled) {
+          const res = game.rollDice();
+          if (res) {
+            die1El.textContent = res.d1;
+            die2El.textContent = res.d2;
+          }
+        }
+
+        if (game.pendingBuyTileId !== null) {
+          const tile = game.tiles[game.pendingBuyTileId];
+          if (cp.money - tile.price >= 200) {
+            game.buyPendingProperty();
+          }
+        }
+
+        // Uygun bir mülke ev dikmeyi dene
+        game.tiles.forEach(t => {
+          if (t.ownerId === cp.id && cp.money > 550) {
+            game.buildHouse(t.id);
+          }
+        });
+
+        renderAll();
+
+        if (!game.hasRolled && game.doublesCount > 0 && !cp.bankrupt) {
+          scheduleAI();
+        } else {
+          setTimeout(() => {
+            game.nextTurn();
+            renderAll();
+            scheduleAI();
+          }, 750);
+        }
+      }, 750);
+    }
+
+    /* Düğme Olayları */
+    btnRoll.addEventListener("click", () => {
+      die1El.classList.add("rolling");
+      die2El.classList.add("rolling");
+      setTimeout(() => {
+        die1El.classList.remove("rolling");
+        die2El.classList.remove("rolling");
+        const res = game.rollDice();
+        if (res) {
+          die1El.textContent = res.d1;
+          die2El.textContent = res.d2;
+        }
+        renderAll();
+        scheduleAI();
+      }, 180);
+    });
+
+    btnBuy.addEventListener("click", () => {
+      game.buyPendingProperty();
+      renderAll();
+    });
+
+    btnEndTurn.addEventListener("click", () => {
+      game.nextTurn();
+      renderAll();
+      scheduleAI();
+    });
+
+    btnJailPay.addEventListener("click", () => {
+      const cp = game.currentPlayer;
+      if (!cp || !cp.inJail || cp.money < 50) return;
+      game.payMoney(cp, null, 50);
+      cp.inJail = false;
+      cp.jailTurns = 0;
+      game.log(`${cp.name}, 50 ₺ kefalet ödeyerek Hapisten çıktı.`, "good");
+      renderAll();
+    });
+
+    btnJailCard.addEventListener("click", () => {
+      const cp = game.currentPlayer;
+      if (!cp || !cp.inJail || cp.jailCards <= 0) return;
+      cp.jailCards -= 1;
+      cp.inJail = false;
+      cp.jailTurns = 0;
+      game.log(`${cp.name} Hapis Çıkış Kartı kullanarak Hapisten çıktı.`, "good");
+      renderAll();
+    });
+
+    btnManageProps.addEventListener("click", () => {
+      const cp = game.currentPlayer;
+      const owned = game.tiles.filter(t => t.ownerId === cp.id);
+      if (owned.length === 0) {
+        openModal("Mülk Yönetimi", `<p>${cp.name} henüz hiçbir mülke sahip değil.</p>`, [
+          { label: "Kapat", className: "btn-gold" }
+        ]);
+        return;
+      }
+
+      const rowsHtml = owned
+        .map(t => {
+          const grp = COLOR_GROUPS[t.group];
+          const canBuild = grp && grp.buildCost > 0 && game.ownsFullGroup(cp.id, t.group) && t.houses < 5 && !t.mortgaged;
+          const half = Math.floor(t.price / 2);
+          const redeem = Math.ceil(half * 1.1);
+          return `
+            <div class="prop-row">
+              <div>
+                <strong>${t.name}</strong><br/>
+                <small>Ev/Kule: ${t.houses}/5 ${t.mortgaged ? "• İPOTEKLİ" : ""}</small>
+              </div>
+              <div style="display:flex;gap:4px;">
+                ${canBuild ? `<button class="btn btn-gold" data-build="${t.id}">+${grp.buildCost}₺ Ev</button>` : ""}
+                ${
+                  !t.mortgaged
+                    ? `<button class="btn" data-mort="${t.id}" ${t.houses > 0 ? "disabled" : ""}>İpotek +${half}₺</button>`
+                    : `<button class="btn" data-redeem="${t.id}">Aç -${redeem}₺</button>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      openModal(`Mülk Yönetimi — ${cp.name} (${cp.money} ₺)`, `<div class="prop-list">${rowsHtml}</div>`, [
+        { label: "Tamam", className: "btn-gold" }
+      ]);
+
+      modalBody.querySelectorAll("[data-build]").forEach(b => {
+        b.addEventListener("click", () => {
+          game.buildHouse(Number(b.dataset.build));
+          closeModal();
+          renderAll();
+        });
+      });
+      modalBody.querySelectorAll("[data-mort]").forEach(b => {
+        b.addEventListener("click", () => {
+          game.toggleMortgage(Number(b.dataset.mort));
+          closeModal();
+          renderAll();
+        });
+      });
+      modalBody.querySelectorAll("[data-redeem]").forEach(b => {
+        b.addEventListener("click", () => {
+          game.toggleMortgage(Number(b.dataset.redeem));
+          closeModal();
+          renderAll();
+        });
+      });
+    });
+
+    btnSound.addEventListener("click", () => {
+      game.audio.enabled = !game.audio.enabled;
+      btnSound.textContent = game.audio.enabled ? "Ses: Açık" : "Ses: Kapalı";
+    });
+
+    btnSetup.addEventListener("click", () => {
+      openModal(
+        "Yeni Oyun Kur",
+        `
+          <p>Oyuncu sayısını ve modunu seç:</p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label>Oyuncu Sayısı:
+              <select id="setupCount" style="padding:5px;border-radius:5px;background:#1a110c;color:#fff;border:1px solid var(--brass);">
+                <option value="2">2 Oyuncu (1 İnsan + 1 YZ)</option>
+                <option value="3" selected>3 Oyuncu (1 İnsan + 2 YZ)</option>
+                <option value="4">4 Oyuncu (1 İnsan + 3 YZ)</option>
+              </select>
+            </label>
+          </div>
+        `,
+        [
+          { label: "İptal" },
+          {
+            label: "Başlat",
+            className: "btn-gold",
+            onClick: () => {
+              const cnt = Number(document.getElementById("setupCount").value) || 3;
+              const palette = [
+                { name: "Kaptan", color: "#b53438", isAI: false, pawnKey: "pawn3" },
+                { name: "Saatçi (YZ)", color: "#2b6cb0", isAI: true, pawnKey: "pawn4" },
+                { name: "Simyacı (YZ)", color: "#2f855a", isAI: true, pawnKey: "pawn5" },
+                { name: "Düş Gezgini (YZ)", color: "#805ad5", isAI: true, pawnKey: "pawn6" }
+              ];
+              game.setupDefaultPlayers(palette.slice(0, cnt));
+              renderAll();
+              scheduleAI();
+            }
+          }
+        ]
+      );
+    });
+
+    btnRules.addEventListener("click", () => {
+      openModal(
+        "Oyun Kuralları",
+        `
+          <p>• Her oyuncu <strong>1.500 ₺</strong> ile başlar; <strong>START / GO</strong> üzerinden geçince <strong>+200 ₺</strong> alır.</p>
+          <p>• Çift zar atınca ekstra zar hakkı doğar; üst üste <strong>3 çift</strong> atan Hapse gider.</p>
+          <p>• Aynı renk grubundaki tüm mülklere sahip olunca <strong>Ev / Kule</strong> inşa edebilir ve baz kira iki katına çıkar.</p>
+          <p>• Nakit sıkışıklığında mülklerini ipotekleyebilir veya ipoteği %10 faizle kaldırabilirsin.</p>
+        `,
+        [{ label: "Anladım", className: "btn-gold" }]
+      );
+    });
+
+    /* İlk Çizim */
+    renderAll();
+    scheduleAI();
+  </script>
+</body>
+</html>
