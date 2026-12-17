@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Download Three.js locally
+        run: |
+          mkdir -p www/js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js -o www/js/three.min.js
+
       - name: Add and sync Android platform
         run: |
           if [ ! -d android ]; then
