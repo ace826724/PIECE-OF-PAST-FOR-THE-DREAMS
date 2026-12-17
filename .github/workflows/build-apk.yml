@@ -27,8 +27,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
-          cache: gradle
+          java-version: 21     
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
