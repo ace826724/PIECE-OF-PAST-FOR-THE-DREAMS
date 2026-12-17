@@ -3233,6 +3233,24 @@
       table.receiveShadow = true;
       scene3D.add(table);
 
+      // Central clockwork medallion: circular artwork embedded into the board surface.
+      const medallionTexture = new THREE.TextureLoader().load("assets/central-clockwork-medallion.png");
+      if (THREE.SRGBColorSpace) medallionTexture.colorSpace = THREE.SRGBColorSpace;
+      else medallionTexture.encoding = THREE.sRGBEncoding;
+      const medallion = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.15, 7.66),
+        new THREE.MeshBasicMaterial({
+          map: medallionTexture,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        })
+      );
+      medallion.rotation.x = -Math.PI / 2;
+      medallion.position.set(0, -0.185, 0);
+      medallion.renderOrder = 1;
+      scene3D.add(medallion);
+
       const sideMat = new THREE.MeshStandardMaterial({ color: 0x5c3e1e, roughness: 0.65, metalness: 0.3 });
       threeState.tiles = game.tiles.map(tile => {
         const isCorner = [0, 10, 20, 30].includes(tile.id);
