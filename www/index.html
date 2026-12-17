@@ -1311,7 +1311,94 @@
     @media (max-width: 760px), (max-height: 520px) {
       .mini-log { display: flex !important; }
     }
-</style>
+
+    /* ===== MOBILE CAMERA / OVERLAY FIX ===== */
+    #threeBoardLayer {
+      z-index: 1;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 42%, #382416 0%, #160e09 72%);
+    }
+    #threeBoardLayer > canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .app-shell { z-index: 10; }
+    .camera-tools {
+      position: fixed;
+      top: auto;
+      right: auto;
+      left: 50%;
+      bottom: max(82px, calc(env(safe-area-inset-bottom) + 76px));
+      transform: translateX(-50%);
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: max-content;
+      max-width: calc(100vw - 18px);
+      padding: 5px 7px;
+      border-radius: 13px;
+      z-index: 22;
+      box-sizing: border-box;
+    }
+    .camera-tools button {
+      min-width: 34px;
+      min-height: 34px;
+      height: 34px;
+      padding: 0 8px;
+      font-size: 14px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .camera-tools button.follow-toggle,
+    .camera-tools button.camera-lock {
+      font-size: 10px;
+      padding: 0 7px;
+    }
+    .camera-hint {
+      top: auto;
+      left: 50%;
+      bottom: max(128px, calc(env(safe-area-inset-bottom) + 122px));
+      transform: translateX(-50%);
+      max-width: calc(100vw - 28px);
+      text-align: center;
+      white-space: nowrap;
+      font-size: 10px;
+      z-index: 21;
+    }
+    .go-roll-dock {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 23;
+      padding: 6px 10px;
+      gap: 7px;
+    }
+    .mini-log {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(230px, 39vw);
+      max-height: 62px;
+      z-index: 20;
+    }
+    body.drawer-open .go-roll-dock,
+    body.drawer-open .camera-tools,
+    body.drawer-open .camera-hint {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    body.drawer-open #threeBoardLayer {
+      pointer-events: none;
+    }
+    @media (max-width: 430px) {
+      .camera-tools { gap: 3px; padding: 4px; }
+      .camera-tools button { min-width: 29px; height: 32px; min-height: 32px; padding: 0 5px; font-size: 12px; }
+      .camera-tools button.follow-toggle,
+      .camera-tools button.camera-lock { font-size: 9px; padding: 0 5px; }
+      .camera-hint { display: none; }
+      .go-roll-dock .die-box { width: 38px; height: 38px; }
+    }
+
+  </style>
 </head>
 <body>
   <!-- 3D Three.js Oyun Tahtası Katmanı -->
@@ -2892,7 +2979,7 @@
       cameraYaw: 0,
       cameraPitch: 0.75,
       cameraDistance: 15.35,
-      followLocked: false,
+      followLocked: true,
       dragPointer: null
     };
 
@@ -3069,6 +3156,12 @@
         else threeState.targetLook.set(0, 0, 0);
       }
       fitCameraToBoard();
+      requestAnimationFrame(() => {
+        camera.aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        fitCameraToBoard();
+      });
       cameraTools.addEventListener("click", event => {
         const button = event.target.closest("button");
         const action = button?.dataset.camera;
