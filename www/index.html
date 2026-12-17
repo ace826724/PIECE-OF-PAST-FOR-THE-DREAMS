@@ -7,23 +7,23 @@
   <script src="js/three.min.js"></script>
   <style>
     :root {
-      --bg-dark: #120d0a;
-      --bg-panel: #1d140f;
-      --bg-card: #271b14;
-      --parchment: #ebd9b5;
-      --parchment-dark: #cfb688;
-      --ink: #24170f;
-      --brass: #c99b49;
-      --brass-bright: #f0c975;
-      --bronze: #6b4924;
+      --bg-dark: #f5efe3;
+      --bg-panel: #fffaf1;
+      --bg-card: #f8f0e2;
+      --parchment: #f5e8cf;
+      --parchment-dark: #ddc69e;
+      --ink: #352515;
+      --brass: #bd8a3e;
+      --brass-bright: #e4bd75;
+      --bronze: #765127;
       --accent-dream: #598392;
-      --accent-past: #8c3b2b;
-      --ok: #3b7a57;
+      --accent-past: #a85a42;
+      --ok: #4e8959;
       --danger: #9e2a2b;
-      --text-light: #f5ebd6;
-      --text-muted: #bfa982;
-      --border-brass: 1px solid rgba(201, 155, 73, 0.45);
-      --shadow-deep: 0 12px 30px rgba(0, 0, 0, 0.65);
+      --text-light: #382817;
+      --text-muted: #927b59;
+      --border-brass: 1px solid rgba(189, 138, 62, 0.42);
+      --shadow-deep: 0 12px 28px rgba(89, 61, 27, 0.16);
     }
 
     * {
@@ -1463,6 +1463,211 @@
     body.drawer-open #threeBoardLayer { pointer-events: none; }
     header.top-bar { position: relative; z-index: 30; }
     button.menu-btn { position: relative; z-index: 31; pointer-events: auto; }
+
+
+
+    /* ===== Piece-of-Past cream zeppelin UI skin (visual-only overrides) ===== */
+    html, body {
+      background: #f5efe3 !important;
+      color: #382817 !important;
+    }
+    body::before { display: none; }
+    #threeBoardLayer {
+      background: radial-gradient(ellipse at 50% 44%, #fffaf1 0%, #f4ead8 72%, #eadcc3 100%) !important;
+    }
+    #threeBoardLayer canvas { display:block; }
+    .app-shell {
+      display: contents;
+      pointer-events: none;
+    }
+    header.top-bar {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      z-index: 24;
+      min-height: 58px;
+      padding: 7px 10px;
+      gap: 10px;
+      border: 1px solid rgba(181,132,58,.62);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(255,252,244,.97), rgba(238,222,192,.96));
+      box-shadow: 0 5px 18px rgba(96,66,29,.16), inset 0 1px 0 #fff;
+      pointer-events: auto;
+    }
+    .brand-title { align-items:center; flex:1; text-align:center; }
+    .brand-title strong {
+      color:#4a3218;
+      text-shadow:none;
+      font-size:clamp(.76rem, 2.3vw, 1.28rem);
+      letter-spacing:.7px;
+    }
+    .brand-title span { display:none; }
+    header.top-bar .top-controls { display:none; }
+    button.btn {
+      color:#4a3218;
+      background:linear-gradient(180deg,#fffaf0,#ead9b9);
+      border:1px solid rgba(178,128,54,.62);
+      border-radius:11px;
+      box-shadow:0 3px 8px rgba(100,70,31,.12);
+    }
+    button.btn-gold {
+      color:#38230d;
+      background:linear-gradient(180deg,#f4d79d,#c49347);
+      border-color:#d3a45d;
+    }
+    button.menu-btn {
+      display:inline-flex;
+      width:42px;height:42px;
+      align-items:center;justify-content:center;
+      font-size:1.4rem;
+      flex-shrink:0;
+    }
+    .quick-bar {
+      display:flex !important;
+      position:fixed;
+      top:calc(max(8px, env(safe-area-inset-top)) + 66px);
+      left:14px;right:14px;
+      z-index:23;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      padding:9px 11px;
+      border:1px solid rgba(181,132,58,.42);
+      border-radius:17px;
+      background:rgba(255,250,240,.94);
+      box-shadow:0 5px 18px rgba(96,66,29,.12);
+      color:#382817;
+      pointer-events:auto;
+    }
+    .qb-turn { display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap; }
+    .qb-name { color:#3d2a17;font-weight:700;font-size:.9rem; }
+    .qb-money { color:#a9782e;font-weight:800;font-size:.95rem; }
+    .qb-round { color:#7b6546;font-size:.78rem; }
+    .qb-actions { display:flex;gap:5px;flex-wrap:nowrap; }
+    .qb-actions .btn { padding:7px 9px;font-size:.72rem;white-space:nowrap; }
+    .mini-log {
+      display:flex !important;
+      position:fixed;
+      left:12px;
+      bottom:calc(max(12px, env(safe-area-inset-bottom)) + 82px);
+      z-index:22;
+      width:min(290px,68vw);
+      max-height:104px;
+      padding:8px 10px;
+      gap:3px;
+      border:1px solid rgba(181,132,58,.42);
+      border-radius:15px;
+      background:rgba(255,250,241,.94);
+      box-shadow:0 5px 18px rgba(96,66,29,.12);
+      color:#3b2a19;
+      pointer-events:none;
+    }
+    .mini-log .log-entry {
+      color:#4a3825;
+      background:transparent;
+      border-left:2px solid #c79a54;
+      font-size:10px;
+      padding:3px 5px;
+    }
+    .go-roll-dock {
+      bottom:max(12px, env(safe-area-inset-bottom));
+      left:auto;right:12px;
+      transform:none;
+      z-index:25;
+      gap:9px;
+      padding:9px 11px;
+      border-radius:24px;
+      border:1px solid rgba(181,132,58,.55);
+      background:rgba(255,250,241,.96);
+      box-shadow:0 7px 22px rgba(96,66,29,.17), inset 0 1px 0 #fff;
+    }
+    .die-box {
+      width:48px;height:48px;
+      border-radius:12px;
+      color:#9e2924;
+      border:1px solid #d1ad70;
+      background:linear-gradient(145deg,#fffefa,#eadcc3);
+      box-shadow:0 4px 9px rgba(92,62,28,.18),inset 0 2px 3px #fff;
+    }
+    .go-roll-dock #btnRoll {
+      min-width:112px;
+      min-height:48px;
+      padding:8px 14px;
+      font-size:1rem;
+      letter-spacing:.5px;
+      border-radius:13px;
+    }
+    .camera-tools {
+      top:calc(max(8px, env(safe-area-inset-top)) + 7px);
+      right:18px;
+      z-index:26;
+      padding:0;
+      border:0;
+      background:transparent;
+      box-shadow:none;
+      backdrop-filter:none;
+    }
+    .camera-tools button.camera-lock {
+      min-width:38px;min-height:38px;
+      width:38px;height:38px;
+      overflow:hidden;
+      font-size:0;
+      padding:0;
+      color:#4a3218;
+      border:1px solid rgba(181,132,58,.65);
+      border-radius:11px;
+      background:linear-gradient(180deg,#fffaf0,#ead9b9);
+      box-shadow:0 3px 8px rgba(100,70,31,.12);
+    }
+    .camera-tools button.camera-lock::before { content:"▣";font-size:19px; }
+    .camera-tools button.camera-lock[aria-pressed="true"]::before { content:"▣"; }
+    .camera-hint { display:none; }
+    .side-panel {
+      background:#fffaf1 !important;
+      color:#382817 !important;
+      border-color:rgba(181,132,58,.55) !important;
+    }
+    .panel-box,.modal-card {
+      color:#382817 !important;
+      background:linear-gradient(180deg,#fffaf1,#f0e4cf) !important;
+      border-color:rgba(181,132,58,.55) !important;
+    }
+    .modal-backdrop { background:rgba(65,46,24,.35) !important; }
+    @media (max-width:760px), (max-height:520px) {
+      .app-shell { display:contents !important; }
+      main.workspace { display:contents !important; }
+      header.top-bar { left:8px;right:8px;min-height:54px;padding:5px 7px; }
+      .brand-title strong { font-size:clamp(.68rem,3vw,.9rem); }
+      .quick-bar {
+        top:calc(max(8px, env(safe-area-inset-top)) + 60px);
+        left:8px;right:8px;
+        padding:7px 8px;
+      }
+      .qb-actions .btn { padding:6px 7px;font-size:.64rem; }
+      .qb-name { font-size:.78rem; }
+      .qb-money { font-size:.82rem; }
+      .mini-log {
+        left:8px;right:8px;bottom:calc(max(12px, env(safe-area-inset-bottom)) + 76px);
+        width:auto;max-width:unset;max-height:76px;
+      }
+      .mini-log .log-entry { font-size:9px; }
+      .go-roll-dock {
+        left:50%;right:auto;transform:translateX(-50%);
+        bottom:max(8px, env(safe-area-inset-bottom));
+        gap:7px;padding:7px 9px;border-radius:19px;
+      }
+      .die-box { width:43px;height:43px;font-size:1.8rem; }
+      .go-roll-dock #btnRoll { min-width:100px;min-height:44px;font-size:.92rem; }
+      .camera-tools { top:calc(max(8px, env(safe-area-inset-top)) + 7px);right:14px; }
+    }
+    @media (max-width:390px) {
+      .qb-actions .btn { padding:5px 5px;font-size:.59rem; }
+      .quick-bar { gap:4px; }
+      .qb-turn { gap:4px; }
+      .die-box { width:40px;height:40px; }
+      .go-roll-dock #btnRoll { min-width:88px; }
+    }
 
   </style>
 </head>
@@ -3049,12 +3254,17 @@
     };
 
     function getTileWorldPos(tileId) {
-      const step = 1.65;
-      const half = 5 * step;
-      if (tileId >= 0 && tileId <= 10) return { x: half - tileId * step, z: half };
-      if (tileId >= 11 && tileId <= 20) return { x: -half, z: half - (tileId - 10) * step };
-      if (tileId >= 21 && tileId <= 30) return { x: -half + (tileId - 20) * step, z: -half };
-      return { x: half, z: -half + (tileId - 30) * step };
+      // 40 kare, mevcut ID ve isim sırası korunarak Zeplin gövdesinin oval çevresine dizilir.
+      const angle = (Math.PI * 2 * (tileId % 40)) / 40;
+      const rx = 9.65;
+      const rz = 5.45;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const x = rx * Math.sign(c) * Math.pow(Math.abs(c), 0.82);
+      const z = rz * Math.sign(s) * Math.pow(Math.abs(s), 0.82);
+      const dx = -rx * 0.82 * Math.pow(Math.max(0.0001, Math.abs(c)), -0.18) * s;
+      const dz = rz * 0.82 * Math.pow(Math.max(0.0001, Math.abs(s)), -0.18) * c;
+      return { x, z, rotation: Math.atan2(-dz, dx) };
     }
 
     function createTileTexture(tile) {
@@ -3179,8 +3389,8 @@
 
       const container = document.getElementById("threeBoardLayer");
       scene3D = new THREE.Scene();
-      scene3D.background = new THREE.Color(0x160f0a);
-      scene3D.fog = new THREE.Fog(0x160f0a, 90, 180);
+      scene3D.background = new THREE.Color(0xf5efe3);
+      scene3D.fog = new THREE.Fog(0xf5efe3, 95, 185);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
       const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -3203,7 +3413,7 @@
         // Portre ekranda da tahtayı görünür tut: önceki yatay FOV hesabı
         // kamerayı sisin arkasına kadar uzaklaştırabiliyordu.
         const portrait = window.innerHeight > window.innerWidth;
-        threeState.cameraDistance = portrait ? 64 : 27;
+        threeState.cameraDistance = portrait ? 61 : 31;
         threeState.cameraYaw = 0;
         threeState.cameraPitch = 0.82;
         if (!threeState.targetLook) threeState.targetLook = new THREE.Vector3(0, 0, 0);
@@ -3292,28 +3502,71 @@
       threeState.targetLook = new THREE.Vector3(0, 0, 0);
       threeState.camOffset = new THREE.Vector3(0, 10.5, 11.2);
 
-      const hemi = new THREE.HemisphereLight(0xf6dfb8, 0x2a1d14, 0.9);
+      const hemi = new THREE.HemisphereLight(0xfff5df, 0x8a7657, 1.15);
       scene3D.add(hemi);
 
-      const dir = new THREE.DirectionalLight(0xffe7b8, 1.35);
+      const dir = new THREE.DirectionalLight(0xfff0d3, 1.55);
       dir.position.set(12, 22, 10);
       dir.castShadow = true;
       dir.shadow.mapSize.set(1024, 1024);
       scene3D.add(dir);
 
-      const tableGeo = new THREE.BoxGeometry(22, 0.8, 22);
-      const tableMat = new THREE.MeshStandardMaterial({ color: 0x241710, roughness: 0.85, metalness: 0.25 });
-      const table = new THREE.Mesh(tableGeo, tableMat);
-      table.position.y = -0.6;
-      table.receiveShadow = true;
-      scene3D.add(table);
+      // Zeplin gövdesi: eliptik balon gövde, açık renk güverte ve pirinç kenar.
+      const hullMat = new THREE.MeshStandardMaterial({ color: 0xe8d8b8, roughness: 0.48, metalness: 0.28 });
+      const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 48), hullMat);
+      hull.scale.set(11.9, 0.42, 7.15);
+      hull.position.y = -0.62;
+      hull.receiveShadow = true;
+      hull.castShadow = true;
+      scene3D.add(hull);
+
+      const deckMat = new THREE.MeshStandardMaterial({ color: 0xf0e3c9, roughness: 0.78, metalness: 0.04 });
+      const deck = new THREE.Mesh(new THREE.CircleGeometry(1, 72), deckMat);
+      deck.rotation.x = -Math.PI / 2;
+      deck.scale.set(10.85, 6.05, 1);
+      deck.position.y = -0.12;
+      deck.receiveShadow = true;
+      scene3D.add(deck);
+
+      const brassRim = new THREE.Mesh(
+        new THREE.TorusGeometry(1, 0.105, 10, 96),
+        new THREE.MeshStandardMaterial({ color: 0xb8873d, metalness: 0.82, roughness: 0.28 })
+      );
+      brassRim.rotation.x = -Math.PI / 2;
+      brassRim.scale.set(10.95, 6.12, 1);
+      brassRim.position.y = -0.02;
+      scene3D.add(brassRim);
+
+      // Kuyruk kanatları ve uçlardaki küçük pervaneler Zeplin siluetini tamamlar.
+      const finMat = new THREE.MeshStandardMaterial({ color: 0xc8a66c, metalness: 0.62, roughness: 0.38, side: THREE.DoubleSide });
+      [-1, 1].forEach(side => {
+        const fin = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.0), finMat);
+        fin.rotation.x = -Math.PI / 2;
+        fin.rotation.z = side * 0.28;
+        fin.position.set(-10.25, -0.05, side * 4.25);
+        scene3D.add(fin);
+      });
+      const propMat = new THREE.MeshStandardMaterial({ color: 0x8d642f, metalness: 0.86, roughness: 0.25 });
+      [-1, 1].forEach(side => {
+        const prop = new THREE.Group();
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.55, 20), propMat);
+        hub.rotation.z = Math.PI / 2;
+        prop.add(hub);
+        for (let i = 0; i < 3; i++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.15, 0.34), propMat);
+          blade.rotation.x = i * Math.PI / 3;
+          prop.add(blade);
+        }
+        prop.position.set(side * 11.95, 0.05, 0);
+        scene3D.add(prop);
+      });
 
       // Central clockwork medallion: circular artwork embedded into the board surface.
       const medallionTexture = new THREE.TextureLoader().load("assets/central-clockwork-medallion.png");
       if (THREE.SRGBColorSpace) medallionTexture.colorSpace = THREE.SRGBColorSpace;
       else medallionTexture.encoding = THREE.sRGBEncoding;
       const medallion = new THREE.Mesh(
-        new THREE.PlaneGeometry(10.15, 7.66),
+        new THREE.PlaneGeometry(5.8, 4.6),
         new THREE.MeshBasicMaterial({
           map: medallionTexture,
           transparent: true,
@@ -3322,7 +3575,7 @@
         })
       );
       medallion.rotation.x = -Math.PI / 2;
-      medallion.position.set(0, -0.185, 0);
+      medallion.position.set(0, -0.005, 0);
       medallion.renderOrder = 1;
       scene3D.add(medallion);
 
@@ -3330,11 +3583,12 @@
       threeState.tiles = game.tiles.map(tile => {
         const isCorner = [0, 10, 20, 30].includes(tile.id);
         const size = isCorner ? 2.05 : 1.56;
-        const geo = new THREE.BoxGeometry(size, 0.38, size);
+        const geo = new THREE.BoxGeometry(size, 0.38, isCorner ? 1.7 : 1.42);
         const topMat = new THREE.MeshStandardMaterial({ map: createTileTexture(tile), roughness: 0.55 });
         const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
         const pos = getTileWorldPos(tile.id);
-        mesh.position.set(pos.x, 0, pos.z);
+        mesh.position.set(pos.x, 0.04, pos.z);
+        mesh.rotation.y = pos.rotation;
         mesh.receiveShadow = true;
         mesh.castShadow = true;
         scene3D.add(mesh);
@@ -3359,29 +3613,7 @@
         return die;
       });
 
-      const gearMat = new THREE.MeshStandardMaterial({ color: 0xc99b49, metalness: 0.78, roughness: 0.32 });
-      const g1 = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 10, 24), gearMat);
-      g1.rotation.x = Math.PI / 2;
-      g1.position.y = -0.08;
-      scene3D.add(g1);
-      threeState.gear1 = g1;
-
-      const g2 = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.16, 10, 18), gearMat);
-      g2.rotation.x = Math.PI / 2;
-      g2.position.set(2.2, -0.05, -2.0);
-      scene3D.add(g2);
-      threeState.gear2 = g2;
-
-      const zGroup = new THREE.Group();
-      const balloon = new THREE.Mesh(
-        new THREE.SphereGeometry(0.95, 16, 12),
-        new THREE.MeshStandardMaterial({ color: 0x8c5a2b, roughness: 0.6, metalness: 0.2 })
-      );
-      balloon.scale.set(1.6, 0.85, 0.85);
-      zGroup.add(balloon);
-      zGroup.position.set(0, 6.2, 0);
-      scene3D.add(zGroup);
-      threeState.zeplin = zGroup;
+      // Medalyonun kendi altın halkaları dışında merkezde ek çember veya Zeplin simgesi yoktur.
 
       syncThreePawns();
       threeState.ready = true;
