@@ -21,16 +21,22 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Set up Java 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Verify local Three.js
+        run: |
+          test -f www/js/three.min.js
+          echo "Local Three.js file found."
 
       - name: Add and sync Android platform
         run: |
@@ -49,7 +55,13 @@ jobs:
 
           image = Image.open("android-icons/play-store-icon-512.png").convert("RGBA")
           res = Path("android/app/src/main/res")
-          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          sizes = {
+              "mdpi": 48,
+              "hdpi": 72,
+              "xhdpi": 96,
+              "xxhdpi": 144,
+              "xxxhdpi": 192,
+          }
 
           for density, size in sizes.items():
               folder = res / f"mipmap-{density}"
@@ -59,15 +71,24 @@ jobs:
               icon.save(folder / "ic_launcher.png")
               icon.save(folder / "ic_launcher_round.png")
 
-              # Android 8+ adaptive icon foreground
               canvas_size = size * 108 // 48
               inner_size = size * 72 // 48
               offset = (canvas_size - inner_size) // 2
-              foreground = Image.new("RGBA", (canvas_size, canvas_size), (0, 0, 0, 0))
+
+              foreground = Image.new(
+                  "RGBA",
+                  (canvas_size, canvas_size),
+                  (0, 0, 0, 0),
+              )
+
               foreground.paste(
-                  image.resize((inner_size, inner_size), Image.Resampling.LANCZOS),
+                  image.resize(
+                      (inner_size, inner_size),
+                      Image.Resampling.LANCZOS,
+                  ),
                   (offset, offset),
               )
+
               foreground.save(folder / "ic_launcher_foreground.png")
 
           print("Icon step completed.")
@@ -82,7 +103,8 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/Piece-Of-Past-For-The-Dreams.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+            release/Piece-Of-Past-For-The-Dreams.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
