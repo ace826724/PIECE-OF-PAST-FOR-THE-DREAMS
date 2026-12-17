@@ -429,23 +429,33 @@
     }
 
     .die-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 9px;
-      background: linear-gradient(145deg, #f7ecd7 0%, #cbb182 100%);
-      color: #21140b;
-      border: 2px solid #8c6227;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 1px 2px #fff;
+      width: 48px;
+      height: 48px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #fffdf6 0%, #f0dfbd 58%, #c6a36c 100%);
+      color: #9e2924;
+      border: 2px solid #9a6b2d;
+      box-shadow: 0 7px 0 #70491f, 0 10px 16px rgba(0,0,0,.58), inset 0 2px 3px #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.35rem;
-      font-weight: bold;
-      transition: transform 0.25s ease;
+      font-size: 2.05rem;
+      line-height: 1;
+      font-weight: 900;
+      text-shadow: 0 1px 0 #fff, 0 2px 1px rgba(70,35,10,.18);
+      transform: perspective(160px) rotateX(7deg) rotateY(-8deg);
+      transition: transform 0.25s ease, filter .2s ease;
     }
 
     .die-box.rolling {
-      transform: rotate(18deg) scale(1.08);
+      animation: dice-tumble .55s cubic-bezier(.2,.75,.25,1) both;
+      filter: brightness(1.12);
+    }
+    @keyframes dice-tumble {
+      0% { transform: perspective(160px) rotateX(7deg) rotateY(-8deg) translateY(0) rotateZ(0) scale(1); }
+      35% { transform: perspective(160px) rotateX(180deg) rotateY(130deg) translateY(-13px) rotateZ(75deg) scale(1.12); }
+      70% { transform: perspective(160px) rotateX(320deg) rotateY(260deg) translateY(-5px) rotateZ(160deg) scale(1.06); }
+      100% { transform: perspective(160px) rotateX(367deg) rotateY(352deg) translateY(0) rotateZ(360deg) scale(1); }
     }
 
     .center-status {
@@ -1045,6 +1055,54 @@
       backdrop-filter: blur(6px);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       pointer-events: auto;
+    }
+
+    .camera-tools {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px;
+      border: 1px solid rgba(240, 201, 117, .65);
+      border-radius: 16px;
+      background: rgba(20, 13, 9, .82);
+      box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      backdrop-filter: blur(8px);
+    }
+    .camera-tools button {
+      min-width: 42px;
+      min-height: 40px;
+      border: 1px solid rgba(240, 201, 117, .35);
+      border-radius: 10px;
+      color: #f8e9c8;
+      background: linear-gradient(145deg, #49311e, #21150e);
+      font-weight: 800;
+      font-size: 17px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .camera-tools button.follow-toggle { font-size: 11px; padding: 0 8px; }
+    .camera-tools button:active { transform: scale(.96); }
+    .camera-hint {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 12px;
+      z-index: 17;
+      max-width: 55vw;
+      padding: 7px 10px;
+      border-radius: 10px;
+      color: #f8e9c8;
+      background: rgba(20, 13, 9, .68);
+      font-size: 11px;
+      pointer-events: none;
+    }
+    @media (max-width: 600px) {
+      .camera-tools { right: 8px; top: max(10px, env(safe-area-inset-top)); gap: 5px; padding: 6px; }
+      .camera-tools button { min-width: 38px; min-height: 36px; }
+      .camera-hint { left: 8px; top: max(10px, env(safe-area-inset-top)); font-size: 10px; }
     }
 
     .card-reveal-overlay {
@@ -1953,6 +2011,7 @@
           const d1 = Math.floor(Math.random() * 6) + 1;
           const d2 = Math.floor(Math.random() * 6) + 1;
           this.lastDice = [d1, d2];
+          setDiceFaces(d1, d2);
           const sum = d1 + d2;
           const isDouble = d1 === d2;
 
@@ -2091,6 +2150,14 @@
     const logBoxEl = document.getElementById("logBox");
     const die1El = document.getElementById("die1");
     const die2El = document.getElementById("die2");
+    const DIE_GLYPHS = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+    function setDiceFaces(d1, d2) {
+      die1El.textContent = DIE_GLYPHS[d1] || "🎲";
+      die2El.textContent = DIE_GLYPHS[d2] || "🎲";
+      die1El.setAttribute("aria-label", `Birinci zar: ${d1}`);
+      die2El.setAttribute("aria-label", `İkinci zar: ${d2}`);
+      animateThreeDice(d1, d2);
+    }
     const btnRoll = document.getElementById("btnRoll");
     const btnBuy = document.getElementById("btnBuy");
     const btnEndTurn = document.getElementById("btnEndTurn");
@@ -2271,6 +2338,7 @@
 
         boardEl.appendChild(el);
       });
+      if (threeState.ready) syncThreeBuildings();
     }
 
     function renderPlayersAndLog() {
@@ -2387,8 +2455,6 @@
         if (!game.hasRolled) {
           const res = await game.rollDice();
           if (res) {
-            die1El.textContent = res.d1;
-            die2El.textContent = res.d2;
           }
         }
 
@@ -2432,8 +2498,6 @@
 
         const res = await game.rollDice();
         if (res) {
-          die1El.textContent = res.d1;
-          die2El.textContent = res.d2;
         }
       } finally {
         humanRollPending = false;
@@ -2768,12 +2832,19 @@
       renderer: null,
       camera: null,
       tiles: [],
+      buildings: [],
       pawns: [],
+      dice: [],
       zeplin: null,
       gear1: null,
       gear2: null,
       targetLook: null,
-      camOffset: null
+      camOffset: null,
+      cameraYaw: 0,
+      cameraPitch: 0.75,
+      cameraDistance: 15.35,
+      followLocked: false,
+      dragPointer: null
     };
 
     function getTileWorldPos(tileId) {
@@ -2844,6 +2915,61 @@
       return tex;
     }
 
+    function makeDieFaceTexture(value) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 128, 128);
+      grad.addColorStop(0, "#fffdf7");
+      grad.addColorStop(1, "#e7d4b3");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#b58b55";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(3, 3, 122, 122);
+      const dots = {
+        1: [[64,64]],
+        2: [[34,34],[94,94]],
+        3: [[34,34],[64,64],[94,94]],
+        4: [[34,34],[94,34],[34,94],[94,94]],
+        5: [[34,34],[94,34],[64,64],[34,94],[94,94]],
+        6: [[34,28],[94,28],[34,64],[94,64],[34,100],[94,100]]
+      }[value];
+      ctx.fillStyle = "#9e2924";
+      dots.forEach(([x,y]) => { ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); });
+      const texture = new THREE.CanvasTexture(canvas);
+      if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    function animateThreeDice(d1, d2) {
+      if (!threeState.ready || !threeState.dice.length) return;
+      [d1, d2].forEach((value, index) => {
+        const die = threeState.dice[index];
+        const mats = die.material.slice();
+        mats[2] = new THREE.MeshStandardMaterial({ map: makeDieFaceTexture(value), roughness: 0.28 });
+        die.material = mats;
+        const start = die.rotation.clone();
+        const end = new THREE.Euler(start.x + Math.PI * 6, start.y + Math.PI * 4, start.z + Math.PI * 4);
+        const t0 = performance.now();
+        const duration = 620;
+        function tumble(now) {
+          const p = Math.min(1, (now - t0) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          die.rotation.set(
+            start.x + (end.x - start.x) * eased,
+            start.y + (end.y - start.y) * eased,
+            start.z + (end.z - start.z) * eased
+          );
+          die.position.y = 0.62 + Math.sin(p * Math.PI) * 0.85;
+          if (p < 1) requestAnimationFrame(tumble);
+          else die.position.y = 0.62;
+        }
+        requestAnimationFrame(tumble);
+      });
+    }
+
     function initThreeBoard() {
       if (typeof THREE === "undefined") {
         console.warn("Three.js bulunamadı. www/js/three.min.js dosyasını ekleyin.");
@@ -2862,6 +2988,58 @@
       renderer.shadowMap.enabled = true;
       container.innerHTML = "";
       container.appendChild(renderer.domElement);
+      const cameraHint = document.createElement("div");
+      cameraHint.className = "camera-hint";
+      cameraHint.textContent = "Tahtayı sürükleyerek döndür • Tekerlekle yakınlaştır";
+      container.appendChild(cameraHint);
+      const cameraTools = document.createElement("div");
+      cameraTools.className = "camera-tools";
+      cameraTools.innerHTML = `
+        <button type="button" data-camera="up" aria-label="Kamerayı yukarı eğ">⌃</button>
+        <button type="button" data-camera="left" aria-label="Kamerayı sola döndür">‹</button>
+        <button type="button" data-camera="right" aria-label="Kamerayı sağa döndür">›</button>
+        <button type="button" data-camera="down" aria-label="Kamerayı aşağı eğ">⌄</button>
+        <button type="button" data-camera="in" aria-label="Yakınlaştır">＋</button>
+        <button type="button" data-camera="out" aria-label="Uzaklaştır">－</button>
+        <button type="button" class="follow-toggle" data-camera="follow">Takip: Açık</button>`;
+      container.appendChild(cameraTools);
+      cameraTools.addEventListener("click", event => {
+        const action = event.target.closest("button")?.dataset.camera;
+        if (!action) return;
+        if (action === "left") threeState.cameraYaw -= 0.16;
+        if (action === "right") threeState.cameraYaw += 0.16;
+        if (action === "up") threeState.cameraPitch = Math.min(1.2, threeState.cameraPitch + 0.08);
+        if (action === "down") threeState.cameraPitch = Math.max(0.25, threeState.cameraPitch - 0.08);
+        if (action === "in") threeState.cameraDistance = Math.max(10, threeState.cameraDistance - 1.2);
+        if (action === "out") threeState.cameraDistance = Math.min(25, threeState.cameraDistance + 1.2);
+        if (action === "follow") {
+          threeState.followLocked = !threeState.followLocked;
+          event.target.textContent = threeState.followLocked ? "Takip: Kilitli" : "Takip: Açık";
+        }
+      });
+      renderer.domElement.addEventListener("pointerdown", event => {
+        threeState.dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        renderer.domElement.setPointerCapture(event.pointerId);
+      });
+      renderer.domElement.addEventListener("pointermove", event => {
+        const drag = threeState.dragPointer;
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        threeState.cameraYaw -= dx * 0.008;
+        threeState.cameraPitch = Math.max(0.25, Math.min(1.2, threeState.cameraPitch + dy * 0.006));
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+      });
+      const endCameraDrag = event => {
+        if (threeState.dragPointer?.id === event.pointerId) threeState.dragPointer = null;
+      };
+      renderer.domElement.addEventListener("pointerup", endCameraDrag);
+      renderer.domElement.addEventListener("pointercancel", endCameraDrag);
+      renderer.domElement.addEventListener("wheel", event => {
+        event.preventDefault();
+        threeState.cameraDistance = Math.max(10, Math.min(25, threeState.cameraDistance + Math.sign(event.deltaY) * 0.8));
+      }, { passive: false });
 
       threeState.camera = camera;
       threeState.renderer = renderer;
@@ -2897,6 +3075,24 @@
         mesh.castShadow = true;
         scene3D.add(mesh);
         return mesh;
+      });
+
+      // Mülk sahipliği ve ev/otel modellerini 3D sahneye aktar.
+      syncThreeBuildings();
+
+      // Tahtanın merkezinde fiziksel 3D zarlar
+      const diceBaseMaterials = [1, 2, 3, 4, 5, 6].map(n =>
+        new THREE.MeshStandardMaterial({ map: makeDieFaceTexture(n), roughness: 0.28, metalness: 0.02 })
+      );
+      threeState.dice = [-0.62, 0.62].map((x, index) => {
+        const mats = diceBaseMaterials.map(m => m.clone());
+        const die = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), mats);
+        die.position.set(x, 0.62, 0.15);
+        die.rotation.set(0.22 + index * 0.18, 0.3, 0.12);
+        die.castShadow = true;
+        die.receiveShadow = true;
+        scene3D.add(die);
+        return die;
       });
 
       const gearMat = new THREE.MeshStandardMaterial({ color: 0xc99b49, metalness: 0.78, roughness: 0.32 });
@@ -2939,13 +3135,19 @@
         }
 
         const cp = game.currentPlayer;
-        if (cp && threeState.pawns[cp.id]) {
+        if (cp && threeState.pawns[cp.id] && !threeState.followLocked) {
           const targetMesh = threeState.pawns[cp.id];
-          const desired = targetMesh.position.clone().add(threeState.camOffset);
-          camera.position.lerp(desired, 0.065);
           threeState.targetLook.lerp(targetMesh.position, 0.1);
-          camera.lookAt(threeState.targetLook);
         }
+        const horizontal = Math.cos(threeState.cameraPitch) * threeState.cameraDistance;
+        const vertical = Math.sin(threeState.cameraPitch) * threeState.cameraDistance;
+        const desiredCamera = new THREE.Vector3(
+          threeState.targetLook.x + Math.sin(threeState.cameraYaw) * horizontal,
+          threeState.targetLook.y + vertical,
+          threeState.targetLook.z + Math.cos(threeState.cameraYaw) * horizontal
+        );
+        camera.position.lerp(desiredCamera, 0.12);
+        camera.lookAt(threeState.targetLook);
 
         renderer.render(scene3D, camera);
       }
@@ -2958,20 +3160,108 @@
       });
     }
 
+    function syncThreeBuildings() {
+      if (!scene3D || typeof THREE === "undefined") return;
+      threeState.buildings.forEach(group => scene3D.remove(group));
+      threeState.buildings = [];
+
+      const brass = new THREE.MeshStandardMaterial({ color: 0xd2a653, metalness: 0.78, roughness: 0.27 });
+      const darkWood = new THREE.MeshStandardMaterial({ color: 0x51321d, roughness: 0.72, metalness: 0.08 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x8e3828, roughness: 0.48, metalness: 0.18 });
+
+      game.tiles.forEach(tile => {
+        if (tile.ownerId === null || tile.ownerId === undefined) return;
+        const group = new THREE.Group();
+        const pos = getTileWorldPos(tile.id);
+        const owner = game.players[tile.ownerId];
+        const ownerMat = new THREE.MeshStandardMaterial({
+          color: owner?.color || 0xd2a653, metalness: 0.48, roughness: 0.34
+        });
+
+        // Küçük mülk rozeti: oyuncu rengiyle mülkiyeti uzaktan da okunur kılar.
+        const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.055, 20), ownerMat);
+        badge.position.y = 0.25;
+        group.add(badge);
+
+        const marker = new THREE.Mesh(
+          new THREE.TorusGeometry(0.145, 0.025, 8, 20),
+          new THREE.MeshStandardMaterial({ color: 0xf0c975, metalness: 0.82, roughness: 0.22 })
+        );
+        marker.rotation.x = Math.PI / 2;
+        marker.position.y = 0.34;
+        group.add(marker);
+
+        if (tile.houses >= 5) {
+          // Otel/kule: ahşap gövde, piramit çatı ve pirinç baca.
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.42), darkWood);
+          body.position.y = 0.52;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.37, 0.32, 4), roofMat);
+          roof.position.y = 0.92;
+          roof.rotation.y = Math.PI / 4;
+          const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.28, 8), brass);
+          chimney.position.set(0.13, 1.12, -0.08);
+          group.add(body, roof, chimney);
+        } else {
+          // 1–4 ev: her inşa seviyesi ayrı küçük 3D yapı olarak görünür.
+          const count = Math.min(4, tile.houses);
+          for (let i = 0; i < count; i++) {
+            const house = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.25), darkWood);
+            body.position.y = 0.39;
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(0.205, 0.2, 4), roofMat);
+            roof.position.y = 0.61;
+            roof.rotation.y = Math.PI / 4;
+            const door = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.12, 0.012), brass);
+            door.position.set(0, 0.34, 0.132);
+            house.add(body, roof, door);
+            const cols = count <= 2 ? 2 : 2;
+            const row = Math.floor(i / cols);
+            const col = i % cols;
+            house.position.set((col - 0.5) * 0.43, 0, (row - 0.5) * 0.4);
+            group.add(house);
+          }
+        }
+
+        group.traverse(obj => {
+          if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+        });
+        group.position.set(pos.x, 0, pos.z);
+        // Kenar karelerinde modelleri tahtanın içine doğru hafifçe çevir.
+        if (tile.id >= 1 && tile.id <= 9) group.rotation.y = Math.PI / 2;
+        else if (tile.id >= 11 && tile.id <= 19) group.rotation.y = 0;
+        else if (tile.id >= 21 && tile.id <= 29) group.rotation.y = -Math.PI / 2;
+        else group.rotation.y = Math.PI;
+        scene3D.add(group);
+        threeState.buildings.push(group);
+      });
+    }
+
     function syncThreePawns() {
       if (!scene3D) return;
       threeState.pawns.forEach(m => scene3D.remove(m));
       threeState.pawns = game.players.map((p, idx) => {
         const group = new THREE.Group();
         const colorVal = new THREE.Color(p.color || "#c99b49");
-        const bodyMat = new THREE.MeshStandardMaterial({ color: colorVal, metalness: 0.45, roughness: 0.35 });
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.25, 16), bodyMat);
-        base.position.y = 0.12;
-        const torso = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 16), bodyMat);
-        torso.position.y = 0.62;
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), bodyMat);
-        head.position.y = 1.05;
-        group.add(base, torso, head);
+        const bodyMat = new THREE.MeshStandardMaterial({ color: colorVal, metalness: 0.58, roughness: 0.24 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd6ad61, metalness: 0.82, roughness: 0.2 });
+        // Tek parça, klasik masa oyunu piyonu silueti
+        const profile = [
+          new THREE.Vector2(0.00, 0.05), new THREE.Vector2(0.27, 0.05),
+          new THREE.Vector2(0.38, 0.11), new THREE.Vector2(0.40, 0.19),
+          new THREE.Vector2(0.34, 0.25), new THREE.Vector2(0.22, 0.31),
+          new THREE.Vector2(0.17, 0.42), new THREE.Vector2(0.15, 0.62),
+          new THREE.Vector2(0.22, 0.76), new THREE.Vector2(0.31, 0.88),
+          new THREE.Vector2(0.30, 1.02), new THREE.Vector2(0.22, 1.12),
+          new THREE.Vector2(0.00, 1.16)
+        ];
+        const pawnBody = new THREE.Mesh(new THREE.LatheGeometry(profile, 28), bodyMat);
+        const baseRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 28), goldMat);
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.position.y = 0.17;
+        const neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 8, 24), goldMat);
+        neckRing.rotation.x = Math.PI / 2;
+        neckRing.position.y = 0.68;
+        group.add(pawnBody, baseRing, neckRing);
         group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
         const pos = getTileWorldPos(p.pos);
@@ -2993,9 +3283,11 @@
         const t0 = performance.now();
 
         function step(now) {
-          const p = Math.min((now - t0) / duration, 1);
+          const raw = Math.min((now - t0) / duration, 1);
+          const p = raw * raw * (3 - 2 * raw);
           mesh.position.lerpVectors(start, end, p);
-          mesh.position.y = 0.22 + Math.sin(p * Math.PI) * 1.45;
+          mesh.position.y = 0.22 + Math.sin(raw * Math.PI) * 1.25;
+          mesh.rotation.y += 0.035 * (1 - raw);
           if (p < 1) requestAnimationFrame(step);
           else {
             mesh.position.copy(end);
@@ -3105,7 +3397,13 @@
     rollDock.append(die1El, die2El, btnRoll);
     document.body.appendChild(rollDock);
 
-    initThreeBoard();
+    if (typeof THREE !== "undefined") {
+      initThreeBoard();
+    } else {
+      window.addEventListener("piece-three-ready", () => {
+        if (!threeState.ready) initThreeBoard();
+      }, { once: true });
+    }
     renderAll();
     scheduleAI();
   </script>
