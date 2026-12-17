@@ -1105,6 +1105,51 @@
       .camera-hint { left: 8px; top: max(10px, env(safe-area-inset-top)); font-size: 10px; }
     }
 
+    /* Kamera ve kompakt olay akisi iyilestirmeleri */
+    .mini-log {
+      position: fixed;
+      left: 12px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 19;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: min(320px, 46vw);
+      max-height: 116px;
+      overflow: hidden;
+      padding: 7px;
+      border: 1px solid rgba(201, 155, 73, .42);
+      border-radius: 11px;
+      background: rgba(20, 13, 9, .78);
+      box-shadow: 0 8px 22px rgba(0,0,0,.35);
+      backdrop-filter: blur(7px);
+      pointer-events: none;
+    }
+    .mini-log .log-entry {
+      flex-shrink: 0;
+      padding: 3px 6px;
+      font-size: 11px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .camera-tools button.camera-lock { font-size: 11px; padding: 0 8px; }
+    .camera-tools button.camera-lock[aria-pressed="true"] {
+      color: #1b120b;
+      background: linear-gradient(145deg, #f0c975, #b47a2a);
+    }
+    @media (max-width: 600px) {
+      .mini-log {
+        left: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: min(250px, 62vw);
+        max-height: 88px;
+        padding: 5px;
+      }
+      .mini-log .log-entry { font-size: 10px; }
+    }
+
     .card-reveal-overlay {
       position: fixed;
       inset: 0;
@@ -1262,7 +1307,11 @@
       20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
       100% { opacity: 0; transform: translate(-50%, -88px) scale(1); }
     }
-  </style>
+      /* Son olaylar mobilde de küçük, sabit bir panelde görünür. */
+    @media (max-width: 760px), (max-height: 520px) {
+      .mini-log { display: flex !important; }
+    }
+</style>
 </head>
 <body>
   <!-- 3D Three.js Oyun Tahtası Katmanı -->
@@ -3001,29 +3050,57 @@
         <button type="button" data-camera="down" aria-label="Kamerayı aşağı eğ">⌄</button>
         <button type="button" data-camera="in" aria-label="Yakınlaştır">＋</button>
         <button type="button" data-camera="out" aria-label="Uzaklaştır">－</button>
-        <button type="button" class="follow-toggle" data-camera="follow">Takip: Açık</button>`;
+        <button type="button" data-camera="fit" aria-label="Tahtayı ekrana sığdır">Sığdır</button>
+        <button type="button" class="follow-toggle" data-camera="follow">Takip: Kapalı</button>
+        <button type="button" class="camera-lock" data-camera="lock" aria-pressed="false">Kamera: Açık</button>`;
       container.appendChild(cameraTools);
+      const lockButton = cameraTools.querySelector('[data-camera="lock"]');
+      function fitCameraToBoard() {
+        const aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
+        const verticalFov = THREE.MathUtils.degToRad(camera.fov);
+        const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * aspect);
+        const limitingFov = Math.min(verticalFov, horizontalFov);
+        // 22x22 masa ve köşelerdeki taşlar için güvenli çerçeve payı.
+        const boardRadius = 15.8;
+        threeState.cameraDistance = Math.max(22, Math.min(100, boardRadius / Math.sin(limitingFov / 2) * 1.08));
+        threeState.cameraYaw = 0;
+        threeState.cameraPitch = 0.78;
+        if (!threeState.targetLook) threeState.targetLook = new THREE.Vector3(0, 0, 0);
+        else threeState.targetLook.set(0, 0, 0);
+      }
+      fitCameraToBoard();
       cameraTools.addEventListener("click", event => {
-        const action = event.target.closest("button")?.dataset.camera;
+        const button = event.target.closest("button");
+        const action = button?.dataset.camera;
         if (!action) return;
+        if (action === "lock") {
+          threeState.cameraLocked = !threeState.cameraLocked;
+          lockButton.setAttribute("aria-pressed", String(threeState.cameraLocked));
+          lockButton.textContent = threeState.cameraLocked ? "Kamera: Kilitli" : "Kamera: Açık";
+          return;
+        }
+        if (action === "follow") {
+          threeState.followLocked = !threeState.followLocked;
+          button.textContent = threeState.followLocked ? "Takip: Kapalı" : "Takip: Açık";
+          return;
+        }
+        if (threeState.cameraLocked) return;
         if (action === "left") threeState.cameraYaw -= 0.16;
         if (action === "right") threeState.cameraYaw += 0.16;
         if (action === "up") threeState.cameraPitch = Math.min(1.2, threeState.cameraPitch + 0.08);
         if (action === "down") threeState.cameraPitch = Math.max(0.25, threeState.cameraPitch - 0.08);
-        if (action === "in") threeState.cameraDistance = Math.max(10, threeState.cameraDistance - 1.2);
-        if (action === "out") threeState.cameraDistance = Math.min(25, threeState.cameraDistance + 1.2);
-        if (action === "follow") {
-          threeState.followLocked = !threeState.followLocked;
-          event.target.textContent = threeState.followLocked ? "Takip: Kilitli" : "Takip: Açık";
-        }
+        if (action === "in") threeState.cameraDistance = Math.max(12, threeState.cameraDistance - 1.8);
+        if (action === "out") threeState.cameraDistance = Math.min(100, threeState.cameraDistance + 1.8);
+        if (action === "fit") fitCameraToBoard();
       });
       renderer.domElement.addEventListener("pointerdown", event => {
+        if (threeState.cameraLocked) return;
         threeState.dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
         renderer.domElement.setPointerCapture(event.pointerId);
       });
       renderer.domElement.addEventListener("pointermove", event => {
         const drag = threeState.dragPointer;
-        if (!drag || drag.id !== event.pointerId) return;
+        if (threeState.cameraLocked || !drag || drag.id !== event.pointerId) return;
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
         threeState.cameraYaw -= dx * 0.008;
@@ -3038,7 +3115,8 @@
       renderer.domElement.addEventListener("pointercancel", endCameraDrag);
       renderer.domElement.addEventListener("wheel", event => {
         event.preventDefault();
-        threeState.cameraDistance = Math.max(10, Math.min(25, threeState.cameraDistance + Math.sign(event.deltaY) * 0.8));
+        if (threeState.cameraLocked) return;
+        threeState.cameraDistance = Math.max(12, Math.min(100, threeState.cameraDistance + Math.sign(event.deltaY) * Math.max(0.9, threeState.cameraDistance * 0.035)));
       }, { passive: false });
 
       threeState.camera = camera;
@@ -3157,6 +3235,7 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        if (!threeState.cameraLocked) fitCameraToBoard();
       });
     }
 
