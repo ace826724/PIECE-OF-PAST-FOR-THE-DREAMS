@@ -1398,6 +1398,72 @@
       .go-roll-dock .die-box { width: 38px; height: 38px; }
     }
 
+  
+
+    /* Camera controls: only the open/lock switch remains. */
+    .camera-tools {
+      position: fixed !important;
+      left: 50% !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: max(14px, env(safe-area-inset-bottom)) !important;
+      transform: translateX(-50%) !important;
+      display: flex !important;
+      flex-direction: row !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      z-index: 25 !important;
+    }
+    .camera-tools button.camera-lock {
+      min-width: 142px !important;
+      min-height: 42px !important;
+      padding: 0 18px !important;
+      border-radius: 14px !important;
+      font-size: 14px !important;
+      pointer-events: auto !important;
+    }
+    .camera-hint { display: none !important; }
+
+    /* Drawer is an actual overlay on every screen size, not a dead desktop button. */
+    aside.side-panel {
+      position: fixed !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      width: min(88vw, 380px) !important;
+      max-height: 100dvh !important;
+      overflow-y: auto !important;
+      z-index: 100 !important;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) !important;
+      background: linear-gradient(180deg, #1d140f 0%, #120d0a 100%) !important;
+      border-right: 2px solid var(--brass) !important;
+      box-shadow: 12px 0 36px rgba(0,0,0,.6) !important;
+      transform: translateX(-110%) !important;
+      visibility: hidden !important;
+      transition: transform .25s ease, visibility 0s linear .25s !important;
+    }
+    body.drawer-open aside.side-panel {
+      transform: translateX(0) !important;
+      visibility: visible !important;
+      transition: transform .25s ease !important;
+    }
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0,0,0,.62);
+      pointer-events: auto;
+    }
+    body.drawer-open .drawer-backdrop { display: block !important; }
+    body.drawer-open .go-roll-dock { visibility: hidden; pointer-events: none; }
+    body.drawer-open .camera-tools { visibility: hidden; pointer-events: none; }
+    body.drawer-open #threeBoardLayer { pointer-events: none; }
+    header.top-bar { position: relative; z-index: 30; }
+    button.menu-btn { position: relative; z-index: 31; pointer-events: auto; }
+
   </style>
 </head>
 <body>
@@ -2827,7 +2893,6 @@
     const miniLogEl = document.getElementById("miniLog");
 
     function openDrawer() {
-      if (!COMPACT_MQ.matches) return;
       document.body.classList.add("drawer-open");
       btnMenu.setAttribute("aria-expanded", "true");
     }
@@ -3115,7 +3180,7 @@
       const container = document.getElementById("threeBoardLayer");
       scene3D = new THREE.Scene();
       scene3D.background = new THREE.Color(0x160f0a);
-      scene3D.fog = new THREE.Fog(0x160f0a, 24, 52);
+      scene3D.fog = new THREE.Fog(0x160f0a, 90, 180);
 
       const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
       const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -3131,27 +3196,16 @@
       const cameraTools = document.createElement("div");
       cameraTools.className = "camera-tools";
       cameraTools.innerHTML = `
-        <button type="button" data-camera="up" aria-label="Kamerayı yukarı eğ">⌃</button>
-        <button type="button" data-camera="left" aria-label="Kamerayı sola döndür">‹</button>
-        <button type="button" data-camera="right" aria-label="Kamerayı sağa döndür">›</button>
-        <button type="button" data-camera="down" aria-label="Kamerayı aşağı eğ">⌄</button>
-        <button type="button" data-camera="in" aria-label="Yakınlaştır">＋</button>
-        <button type="button" data-camera="out" aria-label="Uzaklaştır">－</button>
-        <button type="button" data-camera="fit" aria-label="Tahtayı ekrana sığdır">Sığdır</button>
-        <button type="button" class="follow-toggle" data-camera="follow">Takip: Kapalı</button>
         <button type="button" class="camera-lock" data-camera="lock" aria-pressed="false">Kamera: Açık</button>`;
       container.appendChild(cameraTools);
       const lockButton = cameraTools.querySelector('[data-camera="lock"]');
       function fitCameraToBoard() {
-        const aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
-        const verticalFov = THREE.MathUtils.degToRad(camera.fov);
-        const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * aspect);
-        const limitingFov = Math.min(verticalFov, horizontalFov);
-        // 22x22 masa ve köşelerdeki taşlar için güvenli çerçeve payı.
-        const boardRadius = 15.8;
-        threeState.cameraDistance = Math.max(22, Math.min(100, boardRadius / Math.sin(limitingFov / 2) * 1.08));
+        // Portre ekranda da tahtayı görünür tut: önceki yatay FOV hesabı
+        // kamerayı sisin arkasına kadar uzaklaştırabiliyordu.
+        const portrait = window.innerHeight > window.innerWidth;
+        threeState.cameraDistance = portrait ? 64 : 27;
         threeState.cameraYaw = 0;
-        threeState.cameraPitch = 0.78;
+        threeState.cameraPitch = 0.82;
         if (!threeState.targetLook) threeState.targetLook = new THREE.Vector3(0, 0, 0);
         else threeState.targetLook.set(0, 0, 0);
       }
@@ -3172,44 +3226,65 @@
           lockButton.textContent = threeState.cameraLocked ? "Kamera: Kilitli" : "Kamera: Açık";
           return;
         }
-        if (action === "follow") {
-          threeState.followLocked = !threeState.followLocked;
-          button.textContent = threeState.followLocked ? "Takip: Kapalı" : "Takip: Açık";
-          return;
-        }
-        if (threeState.cameraLocked) return;
-        if (action === "left") threeState.cameraYaw -= 0.16;
-        if (action === "right") threeState.cameraYaw += 0.16;
-        if (action === "up") threeState.cameraPitch = Math.min(1.2, threeState.cameraPitch + 0.08);
-        if (action === "down") threeState.cameraPitch = Math.max(0.25, threeState.cameraPitch - 0.08);
-        if (action === "in") threeState.cameraDistance = Math.max(12, threeState.cameraDistance - 1.8);
-        if (action === "out") threeState.cameraDistance = Math.min(100, threeState.cameraDistance + 1.8);
-        if (action === "fit") fitCameraToBoard();
+        // Kamera hareketi ekranda sürükleme ve iki parmakla yakınlaştırma ile yapılır.
       });
+      const activePointers = new Map();
+      let pinchStartDistance = 0;
+      let pinchStartZoom = threeState.cameraDistance;
+      let lastSinglePointer = null;
+      const pointerDistance = () => {
+        const pts = [...activePointers.values()];
+        if (pts.length < 2) return 0;
+        return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      };
       renderer.domElement.addEventListener("pointerdown", event => {
         if (threeState.cameraLocked) return;
-        threeState.dragPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         renderer.domElement.setPointerCapture(event.pointerId);
+        if (activePointers.size === 2) {
+          pinchStartDistance = pointerDistance();
+          pinchStartZoom = threeState.cameraDistance;
+          lastSinglePointer = null;
+        } else if (activePointers.size === 1) {
+          lastSinglePointer = { x: event.clientX, y: event.clientY };
+        }
       });
       renderer.domElement.addEventListener("pointermove", event => {
-        const drag = threeState.dragPointer;
-        if (threeState.cameraLocked || !drag || drag.id !== event.pointerId) return;
-        const dx = event.clientX - drag.x;
-        const dy = event.clientY - drag.y;
-        threeState.cameraYaw -= dx * 0.008;
-        threeState.cameraPitch = Math.max(0.25, Math.min(1.2, threeState.cameraPitch + dy * 0.006));
-        drag.x = event.clientX;
-        drag.y = event.clientY;
+        if (threeState.cameraLocked || !activePointers.has(event.pointerId)) return;
+        const previous = activePointers.get(event.pointerId);
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size >= 2) {
+          const distance = pointerDistance();
+          if (pinchStartDistance > 0) {
+            threeState.cameraDistance = Math.max(18, Math.min(90,
+              pinchStartZoom * pinchStartDistance / Math.max(1, distance)));
+          }
+          return;
+        }
+        if (!lastSinglePointer) lastSinglePointer = previous;
+        const dx = event.clientX - lastSinglePointer.x;
+        const dy = event.clientY - lastSinglePointer.y;
+        // Tek parmakla tahtayı ekranda istediğin yere kaydır.
+        const worldPerPixel = (threeState.cameraDistance * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / Math.max(1, window.innerHeight);
+        threeState.targetLook.x = THREE.MathUtils.clamp(threeState.targetLook.x - dx * worldPerPixel, -12, 12);
+        threeState.targetLook.z = THREE.MathUtils.clamp(threeState.targetLook.z + dy * worldPerPixel, -12, 12);
+        lastSinglePointer = { x: event.clientX, y: event.clientY };
       });
-      const endCameraDrag = event => {
-        if (threeState.dragPointer?.id === event.pointerId) threeState.dragPointer = null;
+      const endCameraPointer = event => {
+        activePointers.delete(event.pointerId);
+        if (activePointers.size < 2) {
+          pinchStartDistance = 0;
+          pinchStartZoom = threeState.cameraDistance;
+        }
+        lastSinglePointer = activePointers.size === 1
+          ? [...activePointers.values()][0] : null;
       };
-      renderer.domElement.addEventListener("pointerup", endCameraDrag);
-      renderer.domElement.addEventListener("pointercancel", endCameraDrag);
+      renderer.domElement.addEventListener("pointerup", endCameraPointer);
+      renderer.domElement.addEventListener("pointercancel", endCameraPointer);
       renderer.domElement.addEventListener("wheel", event => {
         event.preventDefault();
         if (threeState.cameraLocked) return;
-        threeState.cameraDistance = Math.max(12, Math.min(100, threeState.cameraDistance + Math.sign(event.deltaY) * Math.max(0.9, threeState.cameraDistance * 0.035)));
+        threeState.cameraDistance = Math.max(18, Math.min(90, threeState.cameraDistance + Math.sign(event.deltaY) * Math.max(0.9, threeState.cameraDistance * 0.035)));
       }, { passive: false });
 
       threeState.camera = camera;
@@ -3323,11 +3398,6 @@
           threeState.zeplin.rotation.y = -t * 0.35;
         }
 
-        const cp = game.currentPlayer;
-        if (cp && threeState.pawns[cp.id] && !threeState.followLocked) {
-          const targetMesh = threeState.pawns[cp.id];
-          threeState.targetLook.lerp(targetMesh.position, 0.1);
-        }
         const horizontal = Math.cos(threeState.cameraPitch) * threeState.cameraDistance;
         const vertical = Math.sin(threeState.cameraPitch) * threeState.cameraDistance;
         const desiredCamera = new THREE.Vector3(
