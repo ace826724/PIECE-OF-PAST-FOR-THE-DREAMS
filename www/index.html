@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Piece-of-Past &amp; For the Dreams</title>
+  <script src="js/three.min.js"></script>
   <style>
     :root {
       --bg-dark: #120d0a;
@@ -63,6 +64,9 @@
       margin: 0 auto;
       padding: 8px;
       gap: 8px;
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
     }
 
     header.top-bar {
@@ -75,6 +79,7 @@
       border: var(--border-brass);
       border-radius: 10px;
       box-shadow: var(--shadow-deep);
+      pointer-events: auto;
     }
 
     .brand-title {
@@ -163,7 +168,7 @@
     }
 
     .board {
-      display: grid;
+      display: none !important;
       grid-template-columns: 1.45fr repeat(9, 1fr) 1.45fr;
       grid-template-rows: 1.45fr repeat(9, 1fr) 1.45fr;
       width: min(100%, 78vh);
@@ -314,7 +319,6 @@
       z-index: 4;
     }
 
-    /* Player pawns: display the full miniature artwork instead of colored circles. */
     .pawn-chip {
       width: 27px;
       height: 27px;
@@ -471,6 +475,7 @@
       gap: 8px;
       min-height: 0;
       overflow-y: auto;
+      pointer-events: auto;
     }
 
     .panel-box {
@@ -613,6 +618,7 @@
       background: #150e0a;
       border: 1px solid rgba(201, 155, 73, 0.25);
       border-radius: 8px;
+      pointer-events: auto;
     }
 
     .modal-backdrop {
@@ -624,6 +630,7 @@
       justify-content: center;
       z-index: 50;
       padding: 14px;
+      pointer-events: auto;
     }
 
     .modal-backdrop.open {
@@ -707,7 +714,6 @@
 
       footer.bottom-bar { display: none; }
 
-      /* --- Üst çubuk: ☰ + başlık --- */
       header.top-bar {
         justify-content: flex-start;
         padding: 6px 8px;
@@ -730,7 +736,6 @@
       .brand-title strong { font-size: 0.85rem; letter-spacing: 0.3px; }
       .brand-title span { display: none; }
 
-      /* --- Ana alan: tahta + hızlı eylem çubuğu --- */
       main.workspace {
         display: flex;
         flex-direction: column;
@@ -744,7 +749,6 @@
         background: none;
       }
 
-      /* Boş kalan dikey alanı "son olaylar" listesi doldurur; yer yoksa kendiliğinden küçülür */
       .mini-log {
         display: flex;
         flex-direction: column;
@@ -771,7 +775,6 @@
         container-type: inline-size;
       }
 
-      /* --- Kareler: isim yerine renk şeridi + simge + fiyat (detay için dokun) --- */
       .tile {
         padding: 1px;
         gap: 1px;
@@ -795,7 +798,6 @@
       }
 
       .tile.has-bar { padding-top: 1.7cqw; }
-
       .tile .tile-price { font-size: 1.15em; }
 
       .tile .tile-icon-img {
@@ -812,7 +814,6 @@
         height: 6.2cqw;
       }
 
-      /* Piyonlar karenin ortasında yan yana; köşe karelerde yazıyı kapatmasın diye altta */
       .tokens-layer {
         inset: 0;
         max-width: none;
@@ -854,7 +855,6 @@
       .mortgaged-badge span { display: none; }
       .mortgaged-badge img { width: 15px; height: 15px; width: 4.4cqw; height: 4.4cqw; }
 
-      /* --- Tahta ortası --- */
       .board-center {
         padding: 4px;
         gap: 4px;
@@ -885,7 +885,6 @@
 
       .center-status img { width: 16px; height: 16px; }
 
-      /* --- Hızlı eylem çubuğu (tahtanın altı) --- */
       .quick-bar {
         display: flex;
         flex-direction: column;
@@ -896,6 +895,7 @@
         border: var(--border-brass);
         border-radius: 10px;
         box-shadow: var(--shadow-deep);
+        pointer-events: auto;
       }
 
       .qb-turn {
@@ -932,7 +932,6 @@
         line-height: 1.15;
       }
 
-      /* --- Sol menü çekmecesi: Oyuncular, Eylemler, Olay Günlüğü --- */
       aside.side-panel {
         position: fixed;
         top: 0;
@@ -990,6 +989,7 @@
         inset: 0;
         background: rgba(0, 0, 0, 0.6);
         z-index: 35;
+        pointer-events: auto;
       }
 
       body.drawer-open .drawer-backdrop { display: block; }
@@ -1003,7 +1003,6 @@
       }
     }
 
-    /* Telefon yatay: tahta solda, hızlı eylemler sağda */
     @media (max-height: 520px) and (orientation: landscape) {
       header.top-bar { padding: 3px 8px; }
       button.menu-btn { width: 36px; height: 36px; font-size: 1.25rem; }
@@ -1020,9 +1019,218 @@
       .mini-log { display: none; }
       .qb-actions { grid-auto-flow: row; grid-auto-columns: auto; }
     }
+
+    /* ===== 3D MONOPOLY GO SAHNE & KART OVERLAY ===== */
+    #threeBoardLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      touch-action: none;
+      background: radial-gradient(circle at 50% 35%, #2b1d14 0%, #110b07 100%);
+    }
+
+    .go-roll-dock {
+      position: fixed;
+      bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(20, 13, 9, 0.78);
+      border: 1.5px solid var(--brass);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      pointer-events: auto;
+    }
+
+    .card-reveal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(10, 7, 5, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+
+    .card-reveal-overlay.open {
+      display: flex;
+    }
+
+    .card-burst-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .burst-particle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      transform: translate(-50%, -50%) scale(0);
+      animation: burstOut 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes burstOut {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+      }
+      70% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1) rotate(var(--rot));
+      }
+    }
+
+    .card-3d-wrapper {
+      position: relative;
+      z-index: 2;
+      width: min(300px, 82vw);
+      height: min(420px, 64vh);
+      transform-style: preserve-3d;
+      animation: cardFlipIn 0.85s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+
+    @keyframes cardFlipIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.25) rotateY(180deg) rotateZ(-10deg) translateY(80px);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.06) rotateY(12deg) rotateZ(2deg) translateY(-8px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotateY(0deg) rotateZ(0deg) translateY(0);
+      }
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      backface-visibility: hidden;
+      border: 3px solid var(--brass-bright);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(240, 201, 117, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      text-align: center;
+      background: #1d140f;
+    }
+
+    .card-face img.card-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.32;
+      z-index: 0;
+    }
+
+    .card-face.back {
+      transform: rotateY(180deg);
+    }
+
+    .card-face.back img.card-art {
+      opacity: 1;
+    }
+
+    .card-face-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .card-face h3 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 8px #000;
+    }
+
+    .card-face p {
+      font-size: 1.02rem;
+      line-height: 1.45;
+      color: var(--parchment);
+      background: rgba(18, 12, 8, 0.72);
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(201, 155, 73, 0.45);
+    }
+
+    .floating-money {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      z-index: 90;
+      font-size: 1.9rem;
+      font-weight: bold;
+      color: #ffe07d;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+      animation: floatUpFade 1.15s ease-out forwards;
+    }
+
+    .floating-money.loss {
+      color: #ff8e7a;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -88px) scale(1); }
+    }
   </style>
 </head>
 <body>
+  <!-- 3D Three.js Oyun Tahtası Katmanı -->
+  <div id="threeBoardLayer"></div>
+
+  <!-- 3D Kart Açılış Sahnesi (Geçmiş & Düşler Kartı) -->
+  <div id="cardRevealOverlay" class="card-reveal-overlay">
+    <div id="cardBurstLayer" class="card-burst-layer"></div>
+    <div id="card3dWrapper" class="card-3d-wrapper">
+      <div class="card-face front">
+        <img id="cardFrontImg" class="card-art" src="assets/card-past-front.jpg" alt="" />
+        <div class="card-face-content">
+          <div id="cardDeckLabel" style="font-size:0.8rem;letter-spacing:1.4px;color:var(--text-muted);">GEÇMİŞ KARTI</div>
+          <div>
+            <h3 id="cardRevealTitle">Başlık</h3>
+            <p id="cardRevealText">Açıklama</p>
+          </div>
+          <button id="btnCloseCardReveal" class="btn btn-gold" type="button" style="min-height:44px;">Tamam</button>
+        </div>
+      </div>
+      <div class="card-face back">
+        <img id="cardBackImg" class="card-art" src="assets/card-past-back.jpg" alt="" />
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <header class="top-bar">
       <button id="btnMenu" class="btn menu-btn" type="button" aria-label="Menüyü aç" aria-expanded="false">☰</button>
@@ -1074,7 +1282,6 @@
         </div>
       </section>
 
-      <!-- Telefon: tahtanın altında sürekli görünen hızlı eylemler -->
       <section id="quickBar" class="quick-bar" aria-label="Hızlı eylemler">
         <div class="qb-turn">
           <span id="qbBadge" class="player-badge"></span>
@@ -1202,7 +1409,6 @@
         this.enabled = true;
         this.bgmEnabled = false;
         this.bgmAudio = null;
-        // Yüklenemeyen (bulunamayan) mp3 dosyaları: tekrar istek atılmaz, sessiz geçilir
         this.missingSounds = new Set();
       }
 
@@ -1235,8 +1441,6 @@
         osc.stop(now + duration + 0.02);
       }
 
-      // MP3 yoksa / yüklenemezse SESSİZ kalır (yedek sentetik ses çalmaz, hata vermez).
-      // İkinci parametre eski çağrılarla uyum için duruyor, kullanılmıyor.
       playFileOrFallback(soundKey, _fallbackFn) {
         if (!this.enabled) return;
         const src = SOUND_MAP[soundKey];
@@ -1244,15 +1448,12 @@
         try {
           const audio = new Audio(src);
           audio.volume = 0.65;
-          // Dosya bulunamadı / çözülemedi: bir daha deneme
           audio.addEventListener("error", () => this.missingSounds.add(src), { once: true });
           const p = audio.play();
           if (p && typeof p.catch === "function") {
-            p.catch(() => {}); // sessizce yut
+            p.catch(() => {});
           }
-        } catch (_) {
-          // sessiz geç
-        }
+        } catch (_) {}
       }
 
       toggleBgm(onFail) {
@@ -1267,7 +1468,6 @@
             const p = this.bgmAudio.play();
             if (p && typeof p.catch === "function") {
               p.catch(() => {
-                // Müzik dosyası yok: sessiz kal, düğmeyi "Kapalı" durumuna döndür
                 this.bgmEnabled = false;
                 if (typeof onFail === "function") onFail();
               });
@@ -2063,7 +2263,6 @@
           const rentTxt = tile.type === "property" ? ` | Baz Kira: ${tile.rent[0]} ₺` : "";
           selectedTileInfoEl.textContent = `#${tile.id} ${tile.name} • Sahip: ${ownerTxt}${rentTxt}`;
           if (COMPACT_MQ.matches) {
-            // Telefon: kare adı tahtada gösterilmediği için detayı pencerede aç
             showTileDetails(tile);
           } else {
             game.audio.uiClick();
@@ -2383,6 +2582,7 @@
                 { name: "Düş Gezgini (YZ)", color: "#805ad5", isAI: true, pawnKey: "bowlerhat" }
               ];
               game.setupDefaultPlayers(palette.slice(0, cnt));
+              if (threeState.ready) syncThreePawns();
               renderAll();
               scheduleAI();
             }
@@ -2437,7 +2637,6 @@
       btnMenu.setAttribute("aria-expanded", "false");
     }
 
-    // Dar ekranda üst kontrol düğmeleri (Müzik, Ses, Yeni Oyun, Kurallar) çekmeceye taşınır
     function placeTopControls() {
       if (COMPACT_MQ.matches) {
         if (topControlsEl.parentElement !== drawerMenuEl) drawerMenuEl.appendChild(topControlsEl);
@@ -2462,16 +2661,14 @@
       if (e.key === "Escape") closeDrawer();
     });
 
-    // Çekmecedeki eylem düğmelerine basınca çekmece kapanır, tahta görünür olur
     sidePanelEl.querySelectorAll(".action-grid .btn").forEach(b => {
       b.addEventListener("click", closeDrawer);
     });
 
-    // Hızlı çubuk düğmeleri asıl düğmelerin yerine geçer (mantık tek yerde kalır)
     qbBuy.addEventListener("click", () => btnBuy.click());
     qbEnd.addEventListener("click", () => btnEndTurn.click());
     qbProps.addEventListener("click", () => btnManageProps.click());
-    qbJail.addEventListener("click", openDrawer); // Kefalet / Hapis Çıkış Kartı çekmecede
+    qbJail.addEventListener("click", openDrawer);
 
     function syncQuickBar() {
       const cp = game.currentPlayer;
@@ -2492,7 +2689,6 @@
       qbEnd.disabled = btnEndTurn.disabled;
       qbJail.hidden = btnJailPay.disabled && btnJailCard.disabled;
 
-      // Son olaylar (en yeni üstte); sığmayanlar kesilir, tamamı çekmecedeki günlükte
       miniLogEl.innerHTML = "";
       game.logs.slice(0, 8).forEach(item => {
         const div = document.createElement("div");
@@ -2563,6 +2759,353 @@
       );
     }
 
+    /* =========================================================================
+       6. THREE.JS 3D TAHTA, İZOMETRİK KAMERA & KART AÇILIŞ MOTORU
+       ========================================================================= */
+    let scene3D = null;
+    const threeState = {
+      ready: false,
+      renderer: null,
+      camera: null,
+      tiles: [],
+      pawns: [],
+      zeplin: null,
+      gear1: null,
+      gear2: null,
+      targetLook: null,
+      camOffset: null
+    };
+
+    function getTileWorldPos(tileId) {
+      const step = 1.65;
+      const half = 5 * step;
+      if (tileId >= 0 && tileId <= 10) return { x: half - tileId * step, z: half };
+      if (tileId >= 11 && tileId <= 20) return { x: -half, z: half - (tileId - 10) * step };
+      if (tileId >= 21 && tileId <= 30) return { x: -half + (tileId - 20) * step, z: -half };
+      return { x: half, z: -half + (tileId - 30) * step };
+    }
+
+    function createTileTexture(tile) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, "#f2e2c2");
+      grad.addColorStop(1, "#ccb182");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = "#4d341a";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 248);
+
+      if (tile.group && COLOR_GROUPS[tile.group] && !["station", "utility"].includes(tile.group)) {
+        ctx.fillStyle = COLOR_GROUPS[tile.group].hex;
+        ctx.fillRect(8, 8, 240, 48);
+      }
+
+      ctx.fillStyle = "#24170f";
+      ctx.font = "bold 24px Georgia, serif";
+      ctx.textAlign = "center";
+      const words = tile.name.split(" ");
+      let line = "";
+      let y = 92;
+      words.forEach(w => {
+        const test = line ? `${line} ${w}` : w;
+        if (test.length > 13) {
+          ctx.fillText(line, 128, y);
+          line = w;
+          y += 28;
+        } else {
+          line = test;
+        }
+      });
+      if (line) ctx.fillText(line, 128, y);
+
+      if (tile.price) {
+        ctx.fillStyle = "#5c3412";
+        ctx.font = "bold 30px Georgia, serif";
+        ctx.fillText(`${tile.price} ₺`, 128, 218);
+      } else if (tile.amount) {
+        ctx.fillStyle = "#8f2121";
+        ctx.font = "bold 30px Georgia, serif";
+        ctx.fillText(`-${tile.amount} ₺`, 128, 218);
+      } else if (tile.bonus) {
+        ctx.fillStyle = "#23613c";
+        ctx.font = "bold 28px Georgia, serif";
+        ctx.fillText(`+${tile.bonus} ₺`, 128, 218);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      else tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function initThreeBoard() {
+      if (typeof THREE === "undefined") {
+        console.warn("Three.js bulunamadı. www/js/three.min.js dosyasını ekleyin.");
+        return;
+      }
+
+      const container = document.getElementById("threeBoardLayer");
+      scene3D = new THREE.Scene();
+      scene3D.background = new THREE.Color(0x160f0a);
+      scene3D.fog = new THREE.Fog(0x160f0a, 24, 52);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      threeState.camera = camera;
+      threeState.renderer = renderer;
+      threeState.targetLook = new THREE.Vector3(0, 0, 0);
+      threeState.camOffset = new THREE.Vector3(0, 10.5, 11.2);
+
+      const hemi = new THREE.HemisphereLight(0xf6dfb8, 0x2a1d14, 0.9);
+      scene3D.add(hemi);
+
+      const dir = new THREE.DirectionalLight(0xffe7b8, 1.35);
+      dir.position.set(12, 22, 10);
+      dir.castShadow = true;
+      dir.shadow.mapSize.set(1024, 1024);
+      scene3D.add(dir);
+
+      const tableGeo = new THREE.BoxGeometry(22, 0.8, 22);
+      const tableMat = new THREE.MeshStandardMaterial({ color: 0x241710, roughness: 0.85, metalness: 0.25 });
+      const table = new THREE.Mesh(tableGeo, tableMat);
+      table.position.y = -0.6;
+      table.receiveShadow = true;
+      scene3D.add(table);
+
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0x5c3e1e, roughness: 0.65, metalness: 0.3 });
+      threeState.tiles = game.tiles.map(tile => {
+        const isCorner = [0, 10, 20, 30].includes(tile.id);
+        const size = isCorner ? 2.05 : 1.56;
+        const geo = new THREE.BoxGeometry(size, 0.38, size);
+        const topMat = new THREE.MeshStandardMaterial({ map: createTileTexture(tile), roughness: 0.55 });
+        const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+        const pos = getTileWorldPos(tile.id);
+        mesh.position.set(pos.x, 0, pos.z);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+        scene3D.add(mesh);
+        return mesh;
+      });
+
+      const gearMat = new THREE.MeshStandardMaterial({ color: 0xc99b49, metalness: 0.78, roughness: 0.32 });
+      const g1 = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 10, 24), gearMat);
+      g1.rotation.x = Math.PI / 2;
+      g1.position.y = -0.08;
+      scene3D.add(g1);
+      threeState.gear1 = g1;
+
+      const g2 = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.16, 10, 18), gearMat);
+      g2.rotation.x = Math.PI / 2;
+      g2.position.set(2.2, -0.05, -2.0);
+      scene3D.add(g2);
+      threeState.gear2 = g2;
+
+      const zGroup = new THREE.Group();
+      const balloon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 16, 12),
+        new THREE.MeshStandardMaterial({ color: 0x8c5a2b, roughness: 0.6, metalness: 0.2 })
+      );
+      balloon.scale.set(1.6, 0.85, 0.85);
+      zGroup.add(balloon);
+      zGroup.position.set(0, 6.2, 0);
+      scene3D.add(zGroup);
+      threeState.zeplin = zGroup;
+
+      syncThreePawns();
+      threeState.ready = true;
+
+      function animate(time) {
+        requestAnimationFrame(animate);
+        const t = time * 0.001;
+
+        if (threeState.gear1) threeState.gear1.rotation.z = t * 0.25;
+        if (threeState.gear2) threeState.gear2.rotation.z = -t * 0.4;
+        if (threeState.zeplin) {
+          threeState.zeplin.position.x = Math.cos(t * 0.35) * 6.5;
+          threeState.zeplin.position.z = Math.sin(t * 0.35) * 6.5;
+          threeState.zeplin.rotation.y = -t * 0.35;
+        }
+
+        const cp = game.currentPlayer;
+        if (cp && threeState.pawns[cp.id]) {
+          const targetMesh = threeState.pawns[cp.id];
+          const desired = targetMesh.position.clone().add(threeState.camOffset);
+          camera.position.lerp(desired, 0.065);
+          threeState.targetLook.lerp(targetMesh.position, 0.1);
+          camera.lookAt(threeState.targetLook);
+        }
+
+        renderer.render(scene3D, camera);
+      }
+      requestAnimationFrame(animate);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function syncThreePawns() {
+      if (!scene3D) return;
+      threeState.pawns.forEach(m => scene3D.remove(m));
+      threeState.pawns = game.players.map((p, idx) => {
+        const group = new THREE.Group();
+        const colorVal = new THREE.Color(p.color || "#c99b49");
+        const bodyMat = new THREE.MeshStandardMaterial({ color: colorVal, metalness: 0.45, roughness: 0.35 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.25, 16), bodyMat);
+        base.position.y = 0.12;
+        const torso = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 16), bodyMat);
+        torso.position.y = 0.62;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), bodyMat);
+        head.position.y = 1.05;
+        group.add(base, torso, head);
+        group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+        const pos = getTileWorldPos(p.pos);
+        const offset = (idx - 1) * 0.32;
+        group.position.set(pos.x + offset, 0.22, pos.z);
+        scene3D.add(group);
+        return group;
+      });
+    }
+
+    function jumpThreePawn(playerId, toTileId, duration = 260) {
+      return new Promise(resolve => {
+        const mesh = threeState.pawns[playerId];
+        if (!threeState.ready || !mesh) return resolve();
+        const start = mesh.position.clone();
+        const target = getTileWorldPos(toTileId);
+        const offset = (playerId - 1) * 0.28;
+        const end = new THREE.Vector3(target.x + offset, 0.22, target.z);
+        const t0 = performance.now();
+
+        function step(now) {
+          const p = Math.min((now - t0) / duration, 1);
+          mesh.position.lerpVectors(start, end, p);
+          mesh.position.y = 0.22 + Math.sin(p * Math.PI) * 1.45;
+          if (p < 1) requestAnimationFrame(step);
+          else {
+            mesh.position.copy(end);
+            resolve();
+          }
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function showFloatingMoney(amountText, isLoss = false) {
+      const el = document.createElement("div");
+      el.className = `floating-money ${isLoss ? "loss" : ""}`;
+      el.textContent = amountText;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    function triggerAssetBurst(containerEl, count = 24) {
+      containerEl.innerHTML = "";
+      const icons = [ASSET_MAP.bill, ASSET_MAP.coin];
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement("img");
+        img.className = "burst-particle";
+        img.src = icons[i % icons.length];
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const dist = 120 + Math.random() * 190;
+        img.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+        img.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+        img.style.setProperty("--rot", `${(Math.random() - 0.5) * 720}deg`);
+        containerEl.appendChild(img);
+      }
+    }
+
+    function showCardReveal(deck, card) {
+      return new Promise(resolve => {
+        const overlay = document.getElementById("cardRevealOverlay");
+        const burst = document.getElementById("cardBurstLayer");
+        const frontImg = document.getElementById("cardFrontImg");
+        const backImg = document.getElementById("cardBackImg");
+        const label = document.getElementById("cardDeckLabel");
+        const title = document.getElementById("cardRevealTitle");
+        const text = document.getElementById("cardRevealText");
+        const closeBtn = document.getElementById("btnCloseCardReveal");
+        const wrap = document.getElementById("card3dWrapper");
+
+        const isDream = deck === "dream";
+        frontImg.src = isDream ? ASSET_MAP.dreamFront : ASSET_MAP.pastFront;
+        backImg.src = isDream ? ASSET_MAP.dreamBack : ASSET_MAP.pastBack;
+        label.textContent = isDream ? "DÜŞLER KARTI" : "GEÇMİŞ KARTI";
+        title.textContent = card.title;
+        text.textContent = card.text;
+
+        wrap.style.animation = "none";
+        void wrap.offsetWidth;
+        wrap.style.animation = "";
+
+        overlay.classList.add("open");
+        triggerAssetBurst(burst, 26);
+
+        const onClose = () => {
+          overlay.classList.remove("open");
+          closeBtn.removeEventListener("click", onClose);
+          resolve();
+        };
+        closeBtn.addEventListener("click", onClose);
+
+        if (game.currentPlayer && game.currentPlayer.isAI) {
+          setTimeout(onClose, 2400);
+        }
+      });
+    }
+
+    const originalMovePlayerSteps = game.movePlayerSteps.bind(game);
+    game.movePlayerSteps = async function(player, steps, diceSum) {
+      const dir = steps >= 0 ? 1 : -1;
+      const count = Math.abs(steps);
+      for (let i = 0; i < count; i++) {
+        player.pos = (player.pos + dir + 40) % 40;
+        if (dir > 0 && player.pos === 0) {
+          player.money += 200;
+          this.audio.passPrize();
+          showFloatingMoney("+200 ₺");
+          this.log(`${player.name} START / GO üzerinden geçti (+200 ₺).`, "good");
+        }
+        this.audio.step();
+        await jumpThreePawn(player.id, player.pos, 260);
+        renderAll();
+      }
+      await this.resolveTile(player, diceSum);
+      renderAll();
+      await this.wait(650);
+    };
+
+    const originalApplyCard = game.applyCard.bind(game);
+    game.applyCard = async function(player, card, diceSum) {
+      const tile = this.tiles[player.pos];
+      await showCardReveal(tile.deck || "past", card);
+      await originalApplyCard(player, card, diceSum);
+      if (card.action === "money") {
+        showFloatingMoney(card.value >= 0 ? `+${card.value} ₺` : `${card.value} ₺`, card.value < 0);
+      }
+    };
+
+    const rollDock = document.createElement("div");
+    rollDock.className = "go-roll-dock";
+    rollDock.append(die1El, die2El, btnRoll);
+    document.body.appendChild(rollDock);
+
+    initThreeBoard();
     renderAll();
     scheduleAI();
   </script>
