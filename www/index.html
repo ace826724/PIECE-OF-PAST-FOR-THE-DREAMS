@@ -1952,8 +1952,11 @@
       body.zep.dock-inside .board-center .go-roll-dock #btnRoll { flex: 1 1 100%; }
     }
     /* ---- Alt gezinme çubuğu (< ○ |||) payı: dikeyde en az 48px, sistem bildirirse onu kullanır ---- */
-    body.zep { --nav: max(env(safe-area-inset-bottom, 0px), 48px); }
-    @media (orientation: landscape) { body.zep { --nav: env(safe-area-inset-bottom, 0px); } }
+    body.zep { --nav: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 48px); }
+    @media (orientation: landscape) { body.zep { --nav: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); } body.zep::after { display: none; } }
+    /* Alt şerit: oyun ekranı gezinme butonlarının arkasına uzanmaz, orası düz bir şerit olur */
+    body.zep::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav); z-index: 6; pointer-events: none;
+      background: #f3ecdd; border-top: 1px solid rgba(181,132,58,.45); }
     body.zep > .go-roll-dock, body.zep > .mini-log { bottom: calc(var(--nav) + 12px); }
   </style>
 </head>
