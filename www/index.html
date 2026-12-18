@@ -1970,6 +1970,11 @@
         background: #f3ecdd; border-left: 1px solid rgba(181,132,58,.45);
       }
     }
+    /* ---- Yatay: Mülkler düğmesi biraz küçük ve kameraya değmez; menü (☰) düğmesi çok hafif sola ---- */
+    @media (max-height: 520px) and (orientation: landscape) {
+      body.zep #qbProps { font-size: .62rem; padding: 4px 6px; min-height: 28px; margin-right: 12px; }
+      body.zep button.menu-btn { left: -6px; }
+    }
   </style>
 </head>
 <body class="zep">
