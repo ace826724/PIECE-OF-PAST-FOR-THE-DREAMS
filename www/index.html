@@ -1951,6 +1951,10 @@
       }
       body.zep.dock-inside .board-center .go-roll-dock #btnRoll { flex: 1 1 100%; }
     }
+    /* ---- Alt gezinme çubuğu (< ○ |||) payı: dikeyde en az 48px, sistem bildirirse onu kullanır ---- */
+    body.zep { --nav: max(env(safe-area-inset-bottom, 0px), 48px); }
+    @media (orientation: landscape) { body.zep { --nav: env(safe-area-inset-bottom, 0px); } }
+    body.zep > .go-roll-dock, body.zep > .mini-log { bottom: calc(var(--nav) + 12px); }
   </style>
 </head>
 <body class="zep">
@@ -3702,7 +3706,7 @@
     function layoutStage() {
       placeDock();
       stageEl.style.top = Math.round(Math.max(quickBarEl.getBoundingClientRect().bottom, topBarEl.getBoundingClientRect().bottom) + 6) + "px";
-      stageEl.style.bottom = (INSIDE_MQ.matches ? 8 : 104) + "px";
+      stageEl.style.bottom = `calc(${INSIDE_MQ.matches ? 8 : 104}px + var(--nav, 0px))`;
     }
 
     // Kamera düğmesi: sıradaki oyuncunun karesine 2 kat yaklaşır ve onu takip eder.
