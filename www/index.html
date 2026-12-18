@@ -1958,6 +1958,18 @@
     body.zep::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav); z-index: 6; pointer-events: none;
       background: #f3ecdd; border-top: 1px solid rgba(181,132,58,.45); }
     body.zep > .go-roll-dock, body.zep > .mini-log { bottom: calc(var(--nav) + 12px); }
+    /* ---- Yatay: gezinme butonları sağda; oyun ekranı bu şeridin soluna sığar, şerit düz renk olur ---- */
+    @media (orientation: landscape) {
+      :root {
+        --navR: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px), 48px);
+        --navL: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px), 0px);
+      }
+      body.zep { position: fixed; top: 0; bottom: 0; left: var(--navL); right: var(--navR); width: auto; height: auto; contain: layout; }
+      html.zep-html::after {
+        content: ""; position: fixed; top: 0; bottom: 0; right: 0; width: var(--navR); z-index: 6; pointer-events: none;
+        background: #f3ecdd; border-left: 1px solid rgba(181,132,58,.45);
+      }
+    }
   </style>
 </head>
 <body class="zep">
@@ -3708,6 +3720,7 @@
 
     function layoutStage() {
       placeDock();
+      document.documentElement.classList.add("zep-html");
       stageEl.style.top = Math.round(Math.max(quickBarEl.getBoundingClientRect().bottom, topBarEl.getBoundingClientRect().bottom) + 6) + "px";
       stageEl.style.bottom = `calc(${INSIDE_MQ.matches ? 8 : 104}px + var(--nav, 0px))`;
     }
