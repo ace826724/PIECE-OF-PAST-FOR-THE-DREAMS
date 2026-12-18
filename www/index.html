@@ -1904,6 +1904,53 @@
     body.zep .tile-fit .tile-name { max-width: 100%; font-size: 1em; }
     body.zep .tile-fit .tile-price { font-size: .95em; }
     body.zep .tile-fit .tile-icon-img { flex: none; }
+
+    /* ---- Merkez: net görsel; günlük üstte, zar altta ---- */
+    body.zep .board-center::before { opacity: 1; filter: none; }
+    body.zep .board-center { justify-content: space-between; }
+    body.zep .board-center .mini-log, body.zep .board-center .go-roll-dock { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+    /* ---- Piyonlar karenin tam ortasında durur ve oradan geçer ---- */
+    body.zep .board .tile[data-id] .tokens-layer {
+      position: absolute; inset: 0; width: auto; display: flex; flex-direction: row; flex-wrap: nowrap;
+      justify-content: center; align-items: center; gap: 0; z-index: 7; pointer-events: none;
+    }
+    body.zep .board .tile[data-id] .pawn {
+      width: calc(var(--cw) * .28); height: calc(var(--cw) * .46); margin: 0 calc(var(--cw) * -.06);
+    }
+    /* ---- Merkez düzeni (dikey): günlük ortada-üstte, zar kutusu ortada-altta, kenarlara değmez ---- */
+    body.zep .board-center::before { inset: 4% 3%; }
+    body.zep .board-center .mini-log { right: auto; top: auto; margin: 0; }
+    body.zep .board-center .go-roll-dock {
+      --die: clamp(24px, calc(var(--cw) * .8), 40px);
+      gap: 5px; padding: 5px 6px; justify-content: center; box-sizing: border-box;
+      width: calc(100% - var(--cw) * .3); max-width: none;
+    }
+    body.zep .board-center .go-roll-dock #btnRoll {
+      flex: 1 1 0; min-width: 0; min-height: var(--die); padding: 0 4px;
+      font-size: clamp(.62rem, calc(var(--die) * .34), .95rem); letter-spacing: .05em;
+    }
+    /* ---- Yatay: günlük görselin solunda, zar kutusu sağında; ikisi de karelere ve görsele değmez ---- */
+    @media (orientation: landscape) {
+      body.zep.dock-inside .board-center {
+        flex-direction: row; align-items: center; justify-content: space-between; padding: calc(var(--cw) * .35);
+      }
+      body.zep.dock-inside .board-center::before {
+        inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: calc(var(--cw) * 5.33); height: calc(var(--cw) * 4);
+      }
+      body.zep.dock-inside .board-center .mini-log { flex: none; width: calc(var(--cw) * 2.6); max-width: none; }
+      body.zep.dock-inside .board-center .mini-log .log-entry { white-space: normal; align-items: flex-start; }
+      body.zep.dock-inside .board-center .mini-log .log-entry .msg {
+        white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden; text-overflow: clip;
+      }
+      body.zep.dock-inside .board-center .go-roll-dock {
+        flex: none; flex-wrap: wrap; width: calc(var(--cw) * 2.6); padding: 5px;
+        --die: clamp(22px, calc(var(--cw) * .7), 34px);
+      }
+      body.zep.dock-inside .board-center .go-roll-dock #btnRoll { flex: 1 1 100%; }
+    }
   </style>
 </head>
 <body class="zep">
@@ -3647,6 +3694,7 @@
     // Telefonda zar ve günlük tahtanın orta güvertesine, geniş ekranda 1. görseldeki gibi altına yerleşir.
     function placeDock() {
       const host = INSIDE_MQ.matches && !zoomOn ? centerEl : document.body;
+      document.body.classList.toggle("dock-inside", host === centerEl);
       if (miniLogEl.parentElement !== host) host.appendChild(miniLogEl);
       if (rollDock.parentElement !== host) host.appendChild(rollDock);
     }
