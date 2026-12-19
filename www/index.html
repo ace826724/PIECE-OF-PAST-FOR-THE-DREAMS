@@ -3927,8 +3927,19 @@
         setTimeout(finish, 2400);
       };
       sp.addEventListener("click", finish);
-      if (im.complete) { im.naturalWidth ? show() : skip(); }
-      else { im.addEventListener("load", show); im.addEventListener("error", skip); setTimeout(skip, 6000); }
+      const begin = () => {
+        if (im.complete) { im.naturalWidth ? show() : skip(); }
+        else { im.addEventListener("load", show, { once: true }); im.addEventListener("error", skip, { once: true }); setTimeout(skip, 6000); }
+      };
+      // Dikey: assets/splash.png (ekranı tam kaplar). Yatay: assets/splash-yatay.png varsa onu kullanır;
+      // yoksa splash.png ekrana sığacak şekilde ortalanır.
+      im.style.objectFit = "cover";
+      if (window.matchMedia("(orientation: landscape)").matches) {
+        const t = new Image();
+        t.onload = () => { im.src = t.src; begin(); };
+        t.onerror = () => { im.style.objectFit = "contain"; begin(); };
+        t.src = "assets/splash-yatay.png";
+      } else begin();
     })();
   </script>
 </body>
