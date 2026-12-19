@@ -3366,6 +3366,63 @@
       }
     }
 
+    // ---- Oyunu cihaza kaydetme (uygulama kapansa da kaldığı yerden devam eder) ----
+    var saveEnabled = false;
+    const SAVE_KEY = "piece-of-past-save-v1";
+
+    function saveGame() {
+      if (!saveEnabled || game.movementInProgress || humanRollPending) return; // yalnızca durağan anlarda
+      try {
+        if (game.activePlayers().length <= 1) { localStorage.removeItem(SAVE_KEY); return; }
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          v: 1,
+          players: game.players,
+          tiles: game.tiles.map(t => ({ id: t.id, ownerId: t.ownerId == null ? null : t.ownerId, houses: t.houses || 0, mortgaged: !!t.mortgaged })),
+          currentIndex: game.currentIndex,
+          round: game.round,
+          doublesCount: game.doublesCount,
+          hasRolled: game.hasRolled,
+          pendingBuyTileId: game.pendingBuyTileId,
+          lastDice: game.lastDice,
+          logs: game.logs
+        }));
+      } catch (e) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        const fresh = createBoardData();
+        if (!d || d.v !== 1 || !Array.isArray(d.players) || d.players.length < 2
+            || !Array.isArray(d.tiles) || d.tiles.length !== fresh.length) return false;
+        if (d.players.filter(p => !p.bankrupt).length <= 1) { localStorage.removeItem(SAVE_KEY); return false; }
+        d.tiles.forEach(st => {
+          const t = fresh[st.id];
+          if (t && t.type === "property") { t.ownerId = st.ownerId; t.houses = st.houses; t.mortgaged = st.mortgaged; }
+        });
+        game.tiles = fresh;
+        game.players = d.players;
+        game.currentIndex = d.currentIndex || 0;
+        game.round = d.round || 1;
+        game.doublesCount = d.doublesCount || 0;
+        game.hasRolled = !!d.hasRolled;
+        game.pendingBuyTileId = d.pendingBuyTileId == null ? null : d.pendingBuyTileId;
+        game.lastDice = Array.isArray(d.lastDice) ? d.lastDice : [1, 1];
+        game.logs = Array.isArray(d.logs) ? d.logs : [];
+        game.movementInProgress = false;
+        game.debt = null;
+        game.modalLock = false;
+        humanRollPending = false;
+        try { setDiceFaces(game.lastDice[0], game.lastDice[1]); } catch (e) {}
+        return true;
+      } catch (e) { return false; }
+    }
+
+    document.addEventListener("visibilitychange", () => { if (document.hidden) saveGame(); });
+    window.addEventListener("pagehide", saveGame);
+
     function renderAll() {
       renderBoard();
       renderPlayersAndLog();
@@ -3373,6 +3430,7 @@
       syncQuickBar();
       layoutStage();
       applyZoom();
+      saveGame();
     }
 
     let aiTimer = null;
@@ -3642,6 +3700,7 @@
         .concat(ais.map(r => ({ name: r.name + " (YZ)", color: r.color, isAI: true, pawnKey: r.key })));
       game.setupDefaultPlayers(cfgs);
       document.body.classList.remove("game-over");
+      saveEnabled = true;
       renderAll();
       scheduleAI();
     }
@@ -3653,6 +3712,7 @@
       const counts = [2, 3, 4].map(n =>
         `<label class="setup-opt"><input type="radio" name="setupCount" value="${n}"${n === 3 ? " checked" : ""}>` +
         `<span class="setup-box setup-num"><b>${n}</b><small>oyuncu</small></span></label>`).join("");
+      if (initial) game.modalLock = true;
       openModal(
         initial ? "Yeni Oyun" : "Yeni Oyun Kur",
         `<p>Oyuncunu seç:</p><div class="setup-row">${chars}</div>` +
@@ -3660,6 +3720,7 @@
         (initial ? [] : [{ label: "İptal" }]).concat([{
           label: "Başlat", className: "btn-gold",
           onClick: () => {
+            game.modalLock = false;
             const k = document.querySelector('input[name="setupChar"]:checked');
             const c = document.querySelector('input[name="setupCount"]:checked');
             startNewGame(k ? k.value : "racecar", c ? Number(c.value) : 3);
@@ -4006,14 +4067,17 @@
     // Açılış ekranı: assets/splash.png gösterilir, sonra yeni oyun penceresi açılır
     (function initSplash() {
       const sp = document.getElementById("splash"), im = document.getElementById("splashImg");
-      if (!sp || !im) { openNewGameDialog(true); return; }
+      const resumed = loadGame();
+      if (resumed) { saveEnabled = true; renderAll(); }
+      const proceed = () => { if (resumed) scheduleAI(); else openNewGameDialog(true); };
+      if (!sp || !im) { proceed(); return; }
       let done = false;
       const finish = () => {
         if (done) return; done = true;
         sp.classList.add("hide");
-        setTimeout(() => { sp.remove(); openNewGameDialog(true); }, 520);
+        setTimeout(() => { sp.remove(); proceed(); }, 520);
       };
-      const skip = () => { if (done) return; done = true; sp.remove(); openNewGameDialog(true); };
+      const skip = () => { if (done) return; done = true; sp.remove(); proceed(); };
       const show = () => {
         try { // görselin köşe rengini arka plan yap
           const c = document.createElement("canvas"); c.width = c.height = 1;
