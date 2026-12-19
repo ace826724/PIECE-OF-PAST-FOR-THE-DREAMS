@@ -2374,6 +2374,12 @@
           this.tone(110, 0.28, "triangle", 0.08, 0.14);
         });
       }
+      auction() {
+        this.playFileOrFallback("auctionChime", () => {
+          this.tone(880, 0.1, "sine", 0.07, 0);
+          this.tone(1175, 0.14, "sine", 0.07, 0.09);
+        });
+      }
       winGame() {
         this.playFileOrFallback("winGame", () => {
           this.tone(523.25, 0.15, "triangle", 0.08, 0);
@@ -2724,6 +2730,7 @@
             const owner = this.players[tile.ownerId];
             if (tile.mortgaged) {
               this.log(`${tile.name} ipotekli olduğu için kira ödenmedi.`);
+              await this.offerMortgagedTile(player, tile);
               return;
             }
             const rent = this.calculateRent(tile, diceSum);
@@ -2880,7 +2887,7 @@
           this.log(`${player.name}, ${tile.name} mülkünü ipotekledi (+${half} ₺).`, "warn");
           return true;
         } else {
-          const redeem = Math.ceil(half * 1.1);
+          const redeem = Math.ceil(half * 11 / 10);
           if (player.money < redeem) return false;
           player.money -= redeem;
           tile.mortgaged = false;
@@ -2888,6 +2895,74 @@
           this.log(`${player.name}, ${tile.name} ipoteğini kaldırdı (-${redeem} ₺).`, "good");
           return true;
         }
+      }
+
+      async offerMortgagedTile(lander, tile) {
+        const owner = this.players[tile.ownerId];
+        const base = Math.floor(tile.price / 2); // ipotek bedeli
+        const bidders = this.activePlayers().filter(p => p.id !== owner.id);
+        if (bidders.length === 0) return;
+        if (bidders.length === 1) {
+          // 2 oyunculu (ya da 2 oyuncu kalmış) oyun: açık artırma yok, doğrudan satın alma
+          const b = bidders[0];
+          if (b.money < base) {
+            this.log(`${b.name}, ipotekli ${tile.name} için gereken ${base} ₺'ye sahip değil.`);
+            return;
+          }
+          const take = b.isAI ? (b.money - base >= 200)
+            : (this.onMortgagedOffer ? await this.onMortgagedOffer(b, tile, base) : false);
+          if (take) this.transferMortgaged(b, owner, tile, base);
+          else this.log(`${b.name}, ipotekli ${tile.name} mülkünü satın almadı.`);
+          return;
+        }
+        await this.runAuction(lander, owner, tile, base, bidders);
+      }
+
+      transferMortgaged(buyer, owner, tile, price) {
+        buyer.money -= price;
+        owner.money += price;
+        tile.ownerId = buyer.id; // ipotekli kalır
+        this.audio.buyProperty();
+        this.log(`${buyer.name}, ${owner.name} adlı oyuncunun ipotekli ${tile.name} mülkünü ${price} ₺'ye satın aldı (ipotekli devralındı).`, "good");
+      }
+
+      aiAuctionBid(p, tile, minBid) {
+        const cap = Math.min(p.money - 100, Math.floor(tile.price * (0.7 + 0.1 * (p.id % 3))));
+        return minBid <= cap ? minBid : 0;
+      }
+
+      async runAuction(starter, owner, tile, base, bidders) {
+        this.audio.auction();
+        this.log(`Açık artırma: ${owner.name} adlı oyuncunun ipotekli ${tile.name} mülkü (başlangıç ${base} ₺).`, "warn");
+        let order = bidders.slice();
+        const si = order.findIndex(p => p.id === starter.id);
+        if (si > 0) order = order.slice(si).concat(order.slice(0, si));
+        const out = new Set();
+        let bid = 0, leader = null, pos = 0, guard = 0;
+        while (guard++ < 400 && order.some(p => !out.has(p.id) && p !== leader)) {
+          const p = order[pos % order.length];
+          pos++;
+          if (out.has(p.id) || p === leader) continue;
+          const minBid = leader ? bid + 10 : base;
+          let amount = 0;
+          if (p.money >= minBid) {
+            amount = p.isAI ? this.aiAuctionBid(p, tile, minBid)
+              : (this.onAuctionTurn ? await this.onAuctionTurn(p, tile, { bid, leader, minBid, owner }) : 0);
+          }
+          if (amount >= minBid && amount <= p.money) {
+            bid = amount;
+            leader = p;
+            this.audio.auction();
+            this.log(`${p.name}: ${bid} ₺ teklif etti.`, "good");
+          } else {
+            out.add(p.id);
+            this.log(`${p.name} pas geçti.`);
+          }
+          if (this.onChange) this.onChange();
+          if (p.isAI) await this.wait(700);
+        }
+        if (leader) this.transferMortgaged(leader, owner, tile, bid);
+        else this.log(`${tile.name} için teklif gelmedi; mülk ${owner.name} adlı oyuncuda kaldı.`);
       }
 
       sellHouse(tileId) {
@@ -3021,7 +3096,7 @@
     }
 
     modalBackdrop.addEventListener("click", e => {
-      if (e.target === modalBackdrop && !game.debt) closeModal();
+      if (e.target === modalBackdrop && !game.debt && !game.modalLock) closeModal();
     });
 
     const PORTRAIT_MQ = window.matchMedia("(orientation: portrait)");
@@ -3437,7 +3512,7 @@
           const grp = COLOR_GROUPS[t.group];
           const canBuild = grp && grp.buildCost > 0 && game.ownsFullGroup(cp.id, t.group) && t.houses < 5 && !t.mortgaged && !game.debt;
           const half = Math.floor(t.price / 2);
-          const redeem = Math.ceil(half * 1.1);
+          const redeem = Math.ceil(half * 11 / 10);
           return `
             <div class="prop-row">
               <div>
@@ -3508,6 +3583,28 @@
       });
     }
     btnManageProps.addEventListener("click", showPropManager);
+    game.onChange = () => renderAll();
+    game.onMortgagedOffer = (buyer, tile, price) => new Promise(resolve => {
+      const owner = game.players[tile.ownerId];
+      game.modalLock = true;
+      const done = v => () => { game.modalLock = false; resolve(v); };
+      openModal("Satın alma teklifi",
+        `<p><strong>${tile.name}</strong>, ${owner.name} adlı oyuncuya ait ve ipotekli; kira ödenmez.</p>` +
+        `<p>${price} ₺ ödeyip satın alabilirsin. Mülk ipotekli devralınır, ipoteği açarken %10 faiz ödenir. Kasan: ${buyer.money} ₺.</p>`,
+        [{ label: "Vazgeç", onClick: done(false) }, { label: `Satın al (${price} ₺)`, className: "btn-gold", onClick: done(true) }]);
+    });
+    game.onAuctionTurn = (p, tile, st) => new Promise(resolve => {
+      game.modalLock = true;
+      const done = v => () => { game.modalLock = false; resolve(v); };
+      const info = st.leader
+        ? `En yüksek teklif: <strong>${st.bid} ₺</strong> (${st.leader.name}).`
+        : `Henüz teklif yok. Başlangıç: <strong>${st.minBid} ₺</strong>.`;
+      const amounts = [st.minBid, st.minBid + 50, st.minBid + 100].filter(a => a <= p.money);
+      openModal("Açık artırma",
+        `<p><strong>${tile.name}</strong> (${st.owner.name}, ipotekli)</p><p>${info} Kasan: ${p.money} ₺.</p>`,
+        [{ label: "Pas", onClick: done(0) }].concat(
+          amounts.map((a, i) => ({ label: `${a} ₺`, className: i === 0 ? "btn-gold" : "", onClick: done(a) }))));
+    });
     game.onNeedCash = (player, amount) => new Promise(resolve => {
       game.debt = { amount, resolve };
       renderAll();
@@ -3582,6 +3679,7 @@
           <p>• Aynı renk grubundaki tüm mülklere sahip olunca <strong>Ev / Kule</strong> inşa edebilir ve baz kira iki katına çıkar.</p>
           <p>• Nakit sıkışıklığında mülklerini ipotekleyebilir veya ipoteği %10 faizle kaldırabilirsin.</p>
           <p>• Kirayı ya da borcu ödeyemezsen önce mülk ipotekleyip ev satarak para toplayabilirsin; yetmezse iflas edersin. Kirayı alacak oyuncu varsa mülklerin ona geçer (ipotekliler ipotekli kalır).</p>
+          <p>• İpotekli bir mülke gelirsen kira ödenmez; mülk ipotek bedeline (fiyatın yarısı) satın alınabilir. Oyunda sahibi dışında 1 oyuncu varsa doğrudan satın alınır, 2 ya da daha fazlaysa açık artırma yapılır (en yüksek teklif mülk sahibine ödenir). Mülk ipotekli devralınır.</p>
         `,
         [{ label: "Anladım", className: "btn-gold" }]
       );
