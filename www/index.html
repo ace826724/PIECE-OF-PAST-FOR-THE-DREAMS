@@ -1975,9 +1975,48 @@
       body.zep #qbProps { font-size: .62rem; padding: 4px 6px; min-height: 28px; margin-right: 12px; }
       body.zep button.menu-btn { left: -6px; }
     }
+    /* ---- Mülkler düğmesi: inşaat yapılabiliyorsa köşede küçük altın işaret ---- */
+    #qbProps { position: relative; }
+    #qbProps.can-build::after {
+      content: ""; position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%;
+      background: #d4a017; border: 2px solid #fffaf0; box-shadow: 0 0 0 1px rgba(122,84,24,.55), 0 0 7px rgba(212,160,23,.95);
+      animation: buildPulse 1.6s ease-in-out infinite; pointer-events: none;
+    }
+    @keyframes buildPulse { 50% { transform: scale(1.3); } }
+    @media (prefers-reduced-motion: reduce) { #qbProps.can-build::after { animation: none; } }
+    /* ---- Açılış ekranı ---- */
+    #splash { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
+      background: #f3ecdd; transition: opacity .5s ease; }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    #splash img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    /* ---- Pencere yazıları okunur (koyu) ---- */
+    .modal-card h4 { color: #7a4f12 !important; }
+    .modal-card p, .modal-card li, .modal-card label { color: #3a2814 !important; }
+    /* ---- Yeni oyun seçimi ---- */
+    .setup-row { display: flex; gap: 8px; margin: 0 0 12px; }
+    .setup-opt { flex: 1 1 0; min-width: 0; cursor: pointer; position: relative; }
+    .setup-opt input { position: absolute; opacity: 0; pointer-events: none; }
+    .setup-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      min-height: 76px; padding: 8px 4px; border-radius: 10px; border: 2px solid rgba(181,132,58,.4);
+      background: #fffaf1; color: #3a2814; text-align: center; }
+    .setup-box img { width: 40px; height: 40px; object-fit: contain; }
+    .setup-box b { font-size: .74rem; line-height: 1.1; }
+    .setup-num b { font-size: 1.5rem; }
+    .setup-num small { font-size: .68rem; }
+    .setup-opt input:checked + .setup-box { border-color: #b5843a; background: linear-gradient(180deg,#f7dfa4,#e6bf6a);
+      box-shadow: 0 0 0 2px rgba(181,132,58,.35); }
+    @media (max-height: 520px) {
+      .modal-card { max-height: calc(100vh - 20px); overflow-y: auto; }
+      .modal-card p { margin-bottom: 6px; }
+      .setup-row { margin-bottom: 8px; }
+      .setup-box { min-height: 56px; padding: 4px 3px; }
+      .setup-box img { width: 28px; height: 28px; }
+    }
   </style>
 </head>
 <body class="zep">
+<div id="splash" aria-hidden="true"><img id="splashImg" src="assets/splash.png" alt=""></div>
+<script>document.documentElement.appendChild(document.getElementById("splash"));</script>
   <div id="skyLayer" aria-hidden="true"></div>
 
   <!-- 3D Kart Açılış Sahnesi (Geçmiş & Düşler Kartı) -->
@@ -2537,8 +2576,17 @@
         return this.ownsFullGroup(owner.id, tile.group) ? base * 2 : base;
       }
 
-      payMoney(fromPlayer, toPlayer, amount) {
+      async payMoney(fromPlayer, toPlayer, amount) {
         if (amount <= 0) return;
+        if (fromPlayer.money < amount && fromPlayer === this.currentPlayer
+            && fromPlayer.money + this.liquidationValue(fromPlayer) >= amount) {
+          if (fromPlayer.isAI) {
+            this.autoRaiseCash(fromPlayer, amount);
+          } else if (this.onNeedCash) {
+            this.log(`${fromPlayer.name}, borcunu ödemek için ${amount - fromPlayer.money} ₺ eksik. Mülk ipotekleyebilir ya da ev satabilirsin.`, "warn");
+            await this.onNeedCash(fromPlayer, amount);
+          }
+        }
         if (fromPlayer.money >= amount) {
           fromPlayer.money -= amount;
           if (toPlayer && !toPlayer.bankrupt) toPlayer.money += amount;
@@ -2555,12 +2603,16 @@
         player.bankrupt = true;
         this.tiles.forEach(t => {
           if (t.ownerId === player.id) {
-            t.ownerId = creditor && !creditor.bankrupt ? creditor.id : null;
+            const toPlayer = !!(creditor && !creditor.bankrupt);
+            t.ownerId = toPlayer ? creditor.id : null;
             t.houses = 0;
-            t.mortgaged = false;
+            if (!toPlayer) t.mortgaged = false;
           }
         });
         this.log(`${player.name} iflas etti ve oyundan elendi!`, "warn");
+        if (creditor && !creditor.bankrupt) {
+          this.log(`${creditor.name}, ${player.name} adlı oyuncunun mülklerini devraldı (ipotekliler ipotekli kalır; açarken %10 faiz ödenir).`, "good");
+        }
       }
 
       sendToJail(player) {
@@ -2644,7 +2696,7 @@
         if (tile.type === "tax") {
           this.audio.payRent();
           this.log(`${player.name}, ${tile.name} için ${tile.amount} ₺ ödedi.`, "warn");
-          this.payMoney(player, null, tile.amount);
+          await this.payMoney(player, null, tile.amount);
           return;
         }
 
@@ -2677,7 +2729,7 @@
             const rent = this.calculateRent(tile, diceSum);
             this.audio.payRent();
             this.log(`${player.name}, ${owner.name} adlı oyuncuya ${tile.name} için ${rent} ₺ kira ödedi.`, "warn");
-            this.payMoney(player, owner, rent);
+            await this.payMoney(player, owner, rent);
           } else {
             this.log(`${player.name} kendi mülkünde (${tile.name}).`);
           }
@@ -2691,7 +2743,7 @@
             this.audio.coin();
           } else {
             this.audio.payRent();
-            this.payMoney(player, null, Math.abs(card.value));
+            await this.payMoney(player, null, Math.abs(card.value));
           }
         } else if (card.action === "moveTo") {
           await this.movePlayerTo(player, card.pos, card.passGo, diceSum);
@@ -2714,7 +2766,7 @@
           const cost = totalHouses * card.perHouse;
           if (cost > 0) {
             this.audio.payRent();
-            this.payMoney(player, null, cost);
+            await this.payMoney(player, null, cost);
           }
         }
       }
@@ -2748,7 +2800,7 @@
               this.hasRolled = true;
               if (player.jailTurns >= 3) {
                 this.log(`${player.name} 3. denemede de çift atamadı, 50 ₺ kefaletle çıktı.`, "warn");
-                this.payMoney(player, null, 50);
+                await this.payMoney(player, null, 50);
                 player.inJail = false;
                 player.jailTurns = 0;
                 if (!player.bankrupt) await this.movePlayerSteps(player, sum, sum);
@@ -2838,6 +2890,45 @@
         }
       }
 
+      sellHouse(tileId) {
+        const player = this.currentPlayer;
+        const tile = this.tiles[tileId];
+        if (!tile || tile.ownerId !== player.id || tile.houses <= 0) return false;
+        const grp = COLOR_GROUPS[tile.group];
+        const refund = Math.floor(((grp && grp.buildCost) || 0) / 2);
+        const wasTower = tile.houses === 5;
+        tile.houses -= 1;
+        player.money += refund;
+        this.audio.coin();
+        this.log(`${player.name}, ${tile.name} üzerinden ${wasTower ? "Kule/Otel" : "Ev"} sattı (+${refund} ₺).`, "warn");
+        return true;
+      }
+
+      liquidationValue(player) {
+        let v = 0;
+        this.tiles.forEach(t => {
+          if (t.ownerId !== player.id) return;
+          const grp = COLOR_GROUPS[t.group];
+          v += t.houses * Math.floor(((grp && grp.buildCost) || 0) / 2);
+          if (!t.mortgaged) v += Math.floor(t.price / 2);
+        });
+        return v;
+      }
+
+      autoRaiseCash(player, amount) {
+        const mine = () => this.tiles.filter(t => t.ownerId === player.id);
+        while (player.money < amount) {
+          const t = mine().filter(x => x.houses > 0).sort((a, b) => b.houses - a.houses)[0];
+          if (!t) break;
+          this.sellHouse(t.id);
+        }
+        const cand = mine().filter(t => !t.mortgaged && t.houses === 0).sort((a, b) => a.price - b.price);
+        for (const t of cand) {
+          if (player.money >= amount) break;
+          this.toggleMortgage(t.id);
+        }
+      }
+
       nextTurn() {
         if (this.movementInProgress) return;
         const alive = this.activePlayers();
@@ -2905,9 +2996,9 @@
     const modalBody = document.getElementById("modalBody");
     const modalActions = document.getElementById("modalActions");
 
-    function openModal(title, htmlContent, buttons) {
+    function openModal(title, htmlContent, buttons, silent) {
       closeDrawer();
-      game.audio.uiClick();
+      if (!silent) game.audio.uiClick();
       modalTitle.textContent = title;
       modalBody.innerHTML = htmlContent;
       modalActions.innerHTML = "";
@@ -2930,7 +3021,7 @@
     }
 
     modalBackdrop.addEventListener("click", e => {
-      if (e.target === modalBackdrop) closeModal();
+      if (e.target === modalBackdrop && !game.debt) closeModal();
     });
 
     const PORTRAIT_MQ = window.matchMedia("(orientation: portrait)");
@@ -3321,8 +3412,18 @@
       renderAll();
     });
 
-    btnManageProps.addEventListener("click", () => {
+    function showPropManager() {
       const cp = game.currentPlayer;
+      if (!cp || cp.isAI || cp.bankrupt) {
+        openModal("Mülk Yönetimi", "<p>Sıra bilgisayarda. Mülklerinizi kendi sıranızda yönetebilirsiniz.</p>", [
+          { label: "Kapat", className: "btn-gold" }
+        ]);
+        return;
+      }
+      const wasOpen = modalBackdrop.classList.contains("open");
+      const prevList = modalBody.querySelector(".prop-list");
+      const prevTop = prevList ? prevList.scrollTop : 0;
+      const prevBody = modalBody.scrollTop;
       const owned = game.tiles.filter(t => t.ownerId === cp.id);
       if (owned.length === 0) {
         openModal("Mülk Yönetimi", `<p>${cp.name} henüz hiçbir mülke sahip değil.</p>`, [
@@ -3334,7 +3435,7 @@
       const rowsHtml = owned
         .map(t => {
           const grp = COLOR_GROUPS[t.group];
-          const canBuild = grp && grp.buildCost > 0 && game.ownsFullGroup(cp.id, t.group) && t.houses < 5 && !t.mortgaged;
+          const canBuild = grp && grp.buildCost > 0 && game.ownsFullGroup(cp.id, t.group) && t.houses < 5 && !t.mortgaged && !game.debt;
           const half = Math.floor(t.price / 2);
           const redeem = Math.ceil(half * 1.1);
           return `
@@ -3345,10 +3446,11 @@
               </div>
               <div style="display:flex;gap:4px;">
                 ${canBuild ? `<button class="btn btn-gold" data-build="${t.id}">+${grp.buildCost}₺ Ev</button>` : ""}
+                ${t.houses > 0 && grp ? `<button class="btn" data-sell="${t.id}">−Ev +${Math.floor(grp.buildCost / 2)}₺</button>` : ""}
                 ${
                   !t.mortgaged
                     ? `<button class="btn" data-mort="${t.id}" ${t.houses > 0 ? "disabled" : ""}>İpotek +${half}₺</button>`
-                    : `<button class="btn" data-redeem="${t.id}">Aç -${redeem}₺</button>`
+                    : (game.debt ? "" : `<button class="btn" data-redeem="${t.id}">Aç -${redeem}₺</button>`)
                 }
               </div>
             </div>
@@ -3356,31 +3458,60 @@
         })
         .join("");
 
-      openModal(`Mülk Yönetimi — ${cp.name} (${cp.money} ₺)`, `<div class="prop-list">${rowsHtml}</div>`, [
-        { label: "Tamam", className: "btn-gold" }
-      ]);
+      const debt = game.debt;
+      const banner = debt
+        ? `<p><strong>Borcun ${debt.amount} ₺, kasanda ${cp.money} ₺. ` +
+          (cp.money >= debt.amount ? "Borcu ödeyebilirsin." : `${debt.amount - cp.money} ₺ daha toplaman gerek (ipotek ya da ev sat).`) + `</strong></p>`
+        : "";
+      const finishDebt = () => { game.debt = null; debt.resolve(); };
+      openModal(`Mülk Yönetimi — ${cp.name} (${cp.money} ₺)`, `${banner}<div class="prop-list">${rowsHtml}</div>`,
+        debt
+          ? [cp.money >= debt.amount
+              ? { label: `Borcu öde (${debt.amount} ₺)`, className: "btn-gold", onClick: finishDebt }
+              : { label: "İflası kabul et", onClick: finishDebt }]
+          : [{ label: "Tamam", className: "btn-gold" }],
+        wasOpen);
+      if (wasOpen) {
+        const l = modalBody.querySelector(".prop-list");
+        if (l) l.scrollTop = prevTop;
+        modalBody.scrollTop = prevBody;
+      }
 
       modalBody.querySelectorAll("[data-build]").forEach(b => {
         b.addEventListener("click", () => {
           game.buildHouse(Number(b.dataset.build));
-          closeModal();
           renderAll();
+          showPropManager();
         });
       });
+      modalBody.querySelectorAll("[data-sell]").forEach(b => {
+        b.addEventListener("click", () => {
+          game.sellHouse(Number(b.dataset.sell));
+          renderAll();
+          showPropManager();
+        });
+      });
+
       modalBody.querySelectorAll("[data-mort]").forEach(b => {
         b.addEventListener("click", () => {
           game.toggleMortgage(Number(b.dataset.mort));
-          closeModal();
           renderAll();
+          showPropManager();
         });
       });
       modalBody.querySelectorAll("[data-redeem]").forEach(b => {
         b.addEventListener("click", () => {
           game.toggleMortgage(Number(b.dataset.redeem));
-          closeModal();
           renderAll();
+          showPropManager();
         });
       });
+    }
+    btnManageProps.addEventListener("click", showPropManager);
+    game.onNeedCash = (player, amount) => new Promise(resolve => {
+      game.debt = { amount, resolve };
+      renderAll();
+      showPropManager();
     });
 
     btnBgm.addEventListener("click", () => {
@@ -3400,43 +3531,47 @@
       btnSound.textContent = game.audio.enabled ? "Ses: Açık" : "Ses: Kapalı";
     });
 
-    btnSetup.addEventListener("click", () => {
+    const ROSTER = [
+      { key: "racecar", name: "Kaptan", color: "#b53438" },
+      { key: "pocketwatch", name: "Saatçi", color: "#2b6cb0" },
+      { key: "zeppelin", name: "Simyacı", color: "#2f855a" },
+      { key: "bowlerhat", name: "Düş Gezgini", color: "#805ad5" }
+    ];
+
+    function startNewGame(humanKey, count) {
+      const human = ROSTER.find(r => r.key === humanKey) || ROSTER[0];
+      const ais = ROSTER.filter(r => r !== human).slice(0, count - 1);
+      const cfgs = [{ name: human.name, color: human.color, isAI: false, pawnKey: human.key }]
+        .concat(ais.map(r => ({ name: r.name + " (YZ)", color: r.color, isAI: true, pawnKey: r.key })));
+      game.setupDefaultPlayers(cfgs);
+      document.body.classList.remove("game-over");
+      renderAll();
+      scheduleAI();
+    }
+
+    function openNewGameDialog(initial) {
+      const chars = ROSTER.map((r, i) =>
+        `<label class="setup-opt"><input type="radio" name="setupChar" value="${r.key}"${i === 0 ? " checked" : ""}>` +
+        `<span class="setup-box"><img src="${ASSET_MAP[r.key]}" alt=""><b>${r.name}</b></span></label>`).join("");
+      const counts = [2, 3, 4].map(n =>
+        `<label class="setup-opt"><input type="radio" name="setupCount" value="${n}"${n === 3 ? " checked" : ""}>` +
+        `<span class="setup-box setup-num"><b>${n}</b><small>oyuncu</small></span></label>`).join("");
       openModal(
-        "Yeni Oyun Kur",
-        `
-          <p>Oyuncu sayısını ve piyonları seç:</p>
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <label>Oyuncu Sayısı:
-              <select id="setupCount" style="padding:5px;border-radius:5px;background:#1a110c;color:#fff;border:1px solid var(--brass);">
-                <option value="2">2 Oyuncu (1 İnsan + 1 YZ)</option>
-                <option value="3" selected>3 Oyuncu (1 İnsan + 2 YZ)</option>
-                <option value="4">4 Oyuncu (1 İnsan + 3 YZ)</option>
-              </select>
-            </label>
-          </div>
-        `,
-        [
-          { label: "İptal" },
-          {
-            label: "Başlat",
-            className: "btn-gold",
-            onClick: () => {
-              const cnt = Number(document.getElementById("setupCount").value) || 3;
-              const palette = [
-                { name: "Kaptan", color: "#b53438", isAI: false, pawnKey: "racecar" },
-                { name: "Saatçi (YZ)", color: "#2b6cb0", isAI: true, pawnKey: "pocketwatch" },
-                { name: "Simyacı (YZ)", color: "#2f855a", isAI: true, pawnKey: "zeppelin" },
-                { name: "Düş Gezgini (YZ)", color: "#805ad5", isAI: true, pawnKey: "bowlerhat" }
-              ];
-              game.setupDefaultPlayers(palette.slice(0, cnt));
-              document.body.classList.remove("game-over");
-              renderAll();
-              scheduleAI();
-            }
+        initial ? "Yeni Oyun" : "Yeni Oyun Kur",
+        `<p>Oyuncunu seç:</p><div class="setup-row">${chars}</div>` +
+        `<p>Oyuncu sayısı (sen + bilgisayar):</p><div class="setup-row">${counts}</div>`,
+        (initial ? [] : [{ label: "İptal" }]).concat([{
+          label: "Başlat", className: "btn-gold",
+          onClick: () => {
+            const k = document.querySelector('input[name="setupChar"]:checked');
+            const c = document.querySelector('input[name="setupCount"]:checked');
+            startNewGame(k ? k.value : "racecar", c ? Number(c.value) : 3);
           }
-        ]
+        }])
       );
-    });
+    }
+
+    btnSetup.addEventListener("click", () => openNewGameDialog(false));
 
     btnRules.addEventListener("click", () => {
       openModal(
@@ -3446,6 +3581,7 @@
           <p>• Çift zar atınca ekstra zar hakkı doğar; üst üste <strong>3 çift</strong> atan Hapse gider.</p>
           <p>• Aynı renk grubundaki tüm mülklere sahip olunca <strong>Ev / Kule</strong> inşa edebilir ve baz kira iki katına çıkar.</p>
           <p>• Nakit sıkışıklığında mülklerini ipotekleyebilir veya ipoteği %10 faizle kaldırabilirsin.</p>
+          <p>• Kirayı ya da borcu ödeyemezsen önce mülk ipotekleyip ev satarak para toplayabilirsin; yetmezse iflas edersin. Kirayı alacak oyuncu varsa mülklerin ona geçer (ipotekliler ipotekli kalır).</p>
         `,
         [{ label: "Anladım", className: "btn-gold" }]
       );
@@ -3530,6 +3666,14 @@
       qbBuy.disabled = btnBuy.disabled;
       qbEnd.disabled = btnEndTurn.disabled;
       qbJail.hidden = btnJailPay.disabled && btnJailCard.disabled;
+      const humanNow = cp && !cp.isAI && !cp.bankrupt;
+      const canBuildAny = !!humanNow && game.tiles.some(t => {
+        if (t.ownerId !== cp.id) return false;
+        const g = COLOR_GROUPS[t.group];
+        return g && g.buildCost > 0 && game.ownsFullGroup(cp.id, t.group) && t.houses < 5 && !t.mortgaged && cp.money >= g.buildCost;
+      });
+      qbProps.classList.toggle("can-build", canBuildAny);
+      qbProps.title = canBuildAny ? "Mülkler — inşaat yapabilirsiniz" : "";
 
       miniLogEl.innerHTML = '<div class="log-title">Oyun Günlüğü</div>';
       game.logs.slice(0, 3).forEach(item => {
@@ -3760,6 +3904,32 @@
     scheduleAI();
     requestAnimationFrame(() => { layoutStage(); fitTiles(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitTiles.cache.clear(); fitTiles(); });
+
+    // Açılış ekranı: assets/splash.png gösterilir, sonra yeni oyun penceresi açılır
+    (function initSplash() {
+      const sp = document.getElementById("splash"), im = document.getElementById("splashImg");
+      if (!sp || !im) { openNewGameDialog(true); return; }
+      let done = false;
+      const finish = () => {
+        if (done) return; done = true;
+        sp.classList.add("hide");
+        setTimeout(() => { sp.remove(); openNewGameDialog(true); }, 520);
+      };
+      const skip = () => { if (done) return; done = true; sp.remove(); openNewGameDialog(true); };
+      const show = () => {
+        try { // görselin köşe rengini arka plan yap
+          const c = document.createElement("canvas"); c.width = c.height = 1;
+          const x = c.getContext("2d");
+          x.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1);
+          const d = x.getImageData(0, 0, 1, 1).data;
+          if (d[3] === 255) sp.style.background = `rgb(${d[0]},${d[1]},${d[2]})`;
+        } catch (e) {}
+        setTimeout(finish, 2400);
+      };
+      sp.addEventListener("click", finish);
+      if (im.complete) { im.naturalWidth ? show() : skip(); }
+      else { im.addEventListener("load", show); im.addEventListener("error", skip); setTimeout(skip, 6000); }
+    })();
   </script>
 </body>
 </html>
